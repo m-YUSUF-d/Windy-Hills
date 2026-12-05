@@ -1,0 +1,408 @@
+
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+[RequireComponent(typeof(Rigidbody2D))]
+public class BossAttackController : MonoBehaviour
+{
+    [Header("References")]
+    [SerializeField] private EnemyController bossController;
+    [SerializeField] private EnemySensor sensor;
+    [SerializeField] private EnemyMovement movement;
+    [SerializeField] private Transform attackOrigin;
+    [SerializeField] private Rigidbody2D rb;
+
+    [Header("General")]
+    [SerializeField] private float recoveryDuration = 0.5f;
+    [SerializeField] private LayerMask playerLayer;
+
+    [Header("Melee Slash")]
+    [SerializeField] private int meleeDamage = 2;
+    [SerializeField] private Vector2 meleeSize = new Vector2(1.5f, 1f);
+    [SerializeField] private float meleeOffset = 0.8f;
+    [SerializeField] private float meleeTelegraph = 0.4f;
+    [SerializeField] private float meleeCooldown = 2f;
+
+    [Header("Projectile")]
+    [SerializeField] private GameObject projectilePrefab;
+    [SerializeField] private float projectileSpeed = 7f;
+    [SerializeField] private float projectileCooldown = 3f;
+    [SerializeField] private float projectileTelegraph = 0.5f;
+
+    [Header("Ground Slam")]
+    [SerializeField] private int slamDamage = 3;
+    [SerializeField] private float slamJumpForce = 9f;
+    [SerializeField] private float slamFallSpeed = 15f;
+    [SerializeField] private float slamRadius = 2f;
+    [SerializeField] private float slamTelegraph = 0.6f;
+    [SerializeField] private float slamCooldown = 5f;
+    [SerializeField] private float groundCheckDistance = 1.2f;
+    [SerializeField] private LayerMask groundLayer;
+
+    [Header("Dash Attack")]
+    [SerializeField] private int dashDamage = 2;
+    [SerializeField] private float dashSpeed = 12f;
+    [SerializeField] private float dashDuration = 0.35f;
+    [SerializeField] private float dashCooldown = 3f;
+    [SerializeField] private float dashTelegraph = 0.3f;
+    [SerializeField] private float dashHitRadius = 0.6f;
+
+    private bool isBusy;
+
+    private float nextMeleeTime;
+    private float nextProjectileTime;
+    private float nextSlamTime;
+    private float nextDashTime;
+
+    private Coroutine activeRoutine;
+
+    private void Awake()
+    {
+        if (rb == null)
+            rb = GetComponent<Rigidbody2D>();
+
+        if (bossController == null)
+            bossController = GetComponent<EnemyController>();
+
+        if (sensor == null)
+            sensor = GetComponent<EnemySensor>();
+
+        if (movement == null)
+            movement = GetComponent<EnemyMovement>();
+    }
+
+    private void OnDisable()
+    {
+        if (activeRoutine != null)
+            StopCoroutine(activeRoutine);
+
+        isBusy = false;
+    }
+
+    // 1. MELEE SLASH
+
+    public void TryMeleeSlash()
+    {
+        if (!CanAttack() || Time.time < nextMeleeTime)
+            return;
+
+        nextMeleeTime = Time.time + meleeCooldown;
+
+        StartAttack(MeleeSlashRoutine());
+    }
+
+    private IEnumerator MeleeSlashRoutine()
+    {
+        FaceTarget();
+
+        yield return new WaitForSeconds(meleeTelegraph);
+
+        Vector2 center = (Vector2)attackOrigin.position +
+            Vector2.right * movement.FacingDirection * meleeOffset;
+
+        Collider2D[] hits = Physics2D.OverlapBoxAll(
+            center,
+            meleeSize,
+            0f,
+            playerLayer
+        );
+
+        DamageTargets(hits, meleeDamage);
+
+        yield return EndAttack();
+    }
+
+    // 2. PROJECTILE
+
+    public void TryProjectile()
+    {
+        if (!CanAttack() || Time.time < nextProjectileTime)
+            return;
+
+        if (projectilePrefab == null)
+            return;
+
+        nextProjectileTime = Time.time + projectileCooldown;
+
+        StartAttack(ProjectileRoutine());
+    }
+
+    private IEnumerator ProjectileRoutine()
+    {
+        FaceTarget();
+
+        yield return new WaitForSeconds(projectileTelegraph);
+
+        if (sensor.Target != null)
+        {
+            Vector2 direction =
+                ((Vector2)sensor.Target.position -
+                 (Vector2)attackOrigin.position).normalized;
+
+            GameObject projectile = Instantiate(
+                projectilePrefab,
+                attackOrigin.position,
+                Quaternion.identity
+            );
+
+            EnemyProjectile projectileScript =
+                projectile.GetComponent<EnemyProjectile>();
+
+            if (projectileScript != null)
+            {
+                projectileScript.Launch(
+                    direction,
+                    projectileSpeed,
+                    1,
+                    playerLayer
+                );
+            }
+            else
+            {
+                Destroy(projectile);
+                Debug.LogWarning("Projectile prefab has no BossProjectile!");
+            }
+        }
+
+        yield return EndAttack();
+    }
+
+    // 3. GROUND SLAM
+
+    public void TryGroundSlam()
+    {
+        if (!CanAttack() || Time.time < nextSlamTime)
+            return;
+
+        nextSlamTime = Time.time + slamCooldown;
+
+        StartAttack(GroundSlamRoutine());
+    }
+
+
+    private IEnumerator GroundSlamRoutine()
+    {
+        FaceTarget();
+
+        yield return new WaitForSeconds(slamTelegraph);
+
+        rb.linearVelocity = new Vector2(
+            rb.linearVelocity.x,
+            slamJumpForce
+        );
+
+        // Boss yükselirken bekle.
+        while (rb.linearVelocity.y > 0.1f)
+            yield return new WaitForFixedUpdate();
+
+        // Aşağı doğru güçlü şekilde düş.
+        rb.linearVelocity = new Vector2(0f, -slamFallSpeed);
+
+        // Zemine temas edene kadar bekle (maksimum 3 saniye).
+        float elapsed = 0f;
+        bool grounded = false;
+
+        while (elapsed < 3f)
+        {
+            grounded = Physics2D.Raycast(
+                transform.position,
+                Vector2.down,
+                groundCheckDistance,
+                groundLayer
+            );
+
+            if (grounded)
+                break;
+
+            yield return new WaitForFixedUpdate();
+            elapsed += Time.fixedDeltaTime;
+        }
+
+        if (!grounded)
+        {
+            rb.linearVelocity = Vector2.zero;
+            yield return EndAttack();
+            yield break;
+        }
+
+        rb.linearVelocity = Vector2.zero;
+
+        // Yere çarptığında çevresine hasar ver.
+        Collider2D[] hits = Physics2D.OverlapCircleAll(
+            transform.position,
+            slamRadius,
+            playerLayer
+        );
+
+        DamageTargets(hits, slamDamage);
+
+        yield return EndAttack();
+    }
+
+    // 4. DASH ATTACK
+
+    public void TryDashAttack()
+    {
+        if (!CanAttack() || Time.time < nextDashTime)
+            return;
+
+        nextDashTime = Time.time + dashCooldown;
+
+        StartAttack(DashAttackRoutine());
+    }
+
+    private IEnumerator DashAttackRoutine()
+    {
+        FaceTarget();
+
+        yield return new WaitForSeconds(dashTelegraph);
+
+        int direction = movement.FacingDirection;
+
+        float elapsed = 0f;
+        bool hasHit = false;
+
+        while (elapsed < dashDuration)
+        {
+            rb.linearVelocity = new Vector2(
+                direction * dashSpeed,
+                rb.linearVelocity.y
+            );
+
+            if (!hasHit)
+            {
+                Collider2D[] hits = Physics2D.OverlapCircleAll(
+                    attackOrigin.position,
+                    dashHitRadius,
+                    playerLayer
+                );
+
+                if (DamageTargets(hits, dashDamage))
+                    hasHit = true;
+            }
+
+            elapsed += Time.fixedDeltaTime;
+
+            yield return new WaitForFixedUpdate();
+        }
+
+        rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
+
+        yield return EndAttack();
+    }
+
+    // COMMON METHODS
+
+    private bool CanAttack()
+    {
+        return !isBusy &&
+               bossController != null &&
+               !bossController.GetComponent<EnemyHealth>().IsDead &&
+               sensor != null &&
+               sensor.IsTargetInRange &&
+               attackOrigin != null;
+    }
+
+    private void StartAttack(IEnumerator routine)
+    {
+        isBusy = true;
+
+        bossController.SetActionState(BossState.Attack);
+
+        activeRoutine = StartCoroutine(routine);
+    }
+
+    private IEnumerator EndAttack()
+    {
+        rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
+
+        bossController.SetActionState(BossState.Recover);
+
+        yield return new WaitForSeconds(recoveryDuration);
+
+        isBusy = false;
+        activeRoutine = null;
+
+        bossController.ResumeDecision();
+    }
+
+    private void FaceTarget()
+    {
+        if (sensor.Target != null)
+            movement.FaceTarget(sensor.Target);
+    }
+
+    private bool DamageTargets(Collider2D[] hits, int damage)
+    {
+        bool damaged = false;
+
+        HashSet<IDamageable> damagedTargets = new HashSet<IDamageable>();
+
+        foreach (Collider2D hit in hits)
+        {
+            IDamageable target =
+                hit.GetComponentInParent<IDamageable>();
+
+            if (target == null || !damagedTargets.Add(target))
+                continue;
+
+            target.TakeDamage(damage, attackOrigin.position);
+
+            damaged = true;
+        }
+
+        return damaged;
+    }
+
+    // DEBUG TEST METHODS
+
+    [ContextMenu("Debug/1 - Melee Slash")]
+    private void DebugMelee()
+    {
+        TryMeleeSlash();
+    }
+
+    [ContextMenu("Debug/2 - Projectile")]
+    private void DebugProjectile()
+    {
+        TryProjectile();
+    }
+
+    [ContextMenu("Debug/3 - Ground Slam")]
+    private void DebugSlam()
+    {
+        TryGroundSlam();
+    }
+
+    [ContextMenu("Debug/4 - Dash Attack")]
+    private void DebugDash()
+    {
+        TryDashAttack();
+    }
+
+    private void OnDrawGizmosSelected()
+    {
+        if (attackOrigin == null)
+            return;
+
+        Gizmos.color = Color.red;
+
+        Gizmos.DrawWireSphere(
+            attackOrigin.position,
+            dashHitRadius
+        );
+
+        if (movement != null)
+        {
+            Vector3 center = attackOrigin.position +
+                Vector3.right * movement.FacingDirection * meleeOffset;
+
+            Gizmos.DrawWireCube(center, meleeSize);
+        }
+
+        Gizmos.color = Color.yellow;
+
+        Gizmos.DrawWireSphere(transform.position, slamRadius);
+    }
+}

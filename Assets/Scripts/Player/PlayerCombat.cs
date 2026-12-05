@@ -113,8 +113,7 @@ public class PlayerCombat : MonoBehaviour
 
         foreach (Collider2D enemy in hitEnemies)
         {
-            IDamageable target =
-                enemy.GetComponentInParent<IDamageable>();
+            IDamageable target = enemy.GetComponentInParent<IDamageable>();
 
             if (target == null || !damagedTargets.Add(target))
                 continue;
