@@ -1,0 +1,197 @@
+[33mcommit 27032af3cb5112d1750dfc6b020eef18f61ae1c9[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mfeature/project-setup-and-ci[m[33m, [m[1;31morigin/feature/project-setup-and-ci[m[33m)[m
+Author: Enes Tanrıverdi <enes.tanriverdi7532@gmail.com>
+Date:   Tue Dec 8 16:28:03 2026 +0300
+
+    chore: setup folders, team contracts and GitHub CI
+
+ .vscode/extensions.json                            |    5 [32m+[m
+ .vscode/launch.json                                |   10 [32m+[m
+ .vscode/settings.json                              |   71 [32m+[m
+ Assets/StreamingAssets.meta                        |    8 [32m+[m
+ Assets/_Project.meta                               |    8 [32m+[m
+ Assets/_Project/Animations.meta                    |    8 [32m+[m
+ Assets/_Project/Art.meta                           |    8 [32m+[m
+ Assets/_Project/Audio.meta                         |    8 [32m+[m
+ Assets/_Project/Prefabs.meta                       |    8 [32m+[m
+ Assets/_Project/Prefabs/Gameplay.meta              |    8 [32m+[m
+ Assets/_Project/Prefabs/VFX.meta                   |    8 [32m+[m
+ Assets/_Project/Scenes.meta                        |    8 [32m+[m
+ Assets/_Project/Scripts.meta                       |    8 [32m+[m
+ Assets/_Project/Scripts/Core.meta                  |    8 [32m+[m
+ Assets/_Project/Scripts/Core/AICoreContracts.cs    |   31 [32m+[m
+ .../_Project/Scripts/Core/AICoreContracts.cs.meta  |    2 [32m+[m
+ Assets/_Project/Scripts/Data.meta                  |    8 [32m+[m
+ Assets/_Project/Scripts/Gameplay.meta              |    8 [32m+[m
+ Assets/_Project/Scripts/UI_Systems.meta            |    8 [32m+[m
+ Assets/_Project/Scripts/UI_Systems/AudioLibrary.cs |   23 [32m+[m
+ .../Scripts/UI_Systems/AudioLibrary.cs.meta        |    2 [32m+[m
+ Tests.Core/ContractTests.cs                        |   14 [32m+[m
+ .../net11.0/Microsoft.ApplicationInsights.dll      |  Bin [31m0[m -> [32m386080[m bytes
+ .../Microsoft.Extensions.DependencyModel.dll       |  Bin [31m0[m -> [32m79664[m bytes
+ ...crosoft.TestPlatform.CommunicationUtilities.dll |  Bin [31m0[m -> [32m137776[m bytes
+ .../Microsoft.TestPlatform.CoreUtilities.dll       |  Bin [31m0[m -> [32m99360[m bytes
+ .../Microsoft.TestPlatform.CrossPlatEngine.dll     |  Bin [31m0[m -> [32m316968[m bytes
+ ...Microsoft.TestPlatform.PlatformAbstractions.dll |  Bin [31m0[m -> [32m51784[m bytes
+ .../net11.0/Microsoft.TestPlatform.Utilities.dll   |  Bin [31m0[m -> [32m67144[m bytes
+ .../Microsoft.Testing.Extensions.MSBuild.dll       |  Bin [31m0[m -> [32m156704[m bytes
+ .../Microsoft.Testing.Extensions.Telemetry.dll     |  Bin [31m0[m -> [32m119328[m bytes
+ ...t.Testing.Extensions.TrxReport.Abstractions.dll |  Bin [31m0[m -> [32m102944[m bytes
+ .../Microsoft.Testing.Extensions.VSTestBridge.dll  |  Bin [31m0[m -> [32m189512[m bytes
+ .../Debug/net11.0/Microsoft.Testing.Platform.dll   |  Bin [31m0[m -> [32m1066016[m bytes
+ .../Microsoft.VisualStudio.CodeCoverage.Shim.dll   |  Bin [31m0[m -> [32m17464[m bytes
+ .../Microsoft.VisualStudio.TestPlatform.Common.dll |  Bin [31m0[m -> [32m248352[m bytes
+ ...osoft.VisualStudio.TestPlatform.ObjectModel.dll |  Bin [31m0[m -> [32m335392[m bytes
+ .../bin/Debug/net11.0/NUnit3.TestAdapter.dll       |  Bin [31m0[m -> [32m179200[m bytes
+ Tests.Core/bin/Debug/net11.0/Newtonsoft.Json.dll   |  Bin [31m0[m -> [32m712464[m bytes
+ Tests.Core/bin/Debug/net11.0/Tests.Core.deps.json  |  782 [32m+++++++++[m
+ Tests.Core/bin/Debug/net11.0/Tests.Core.dll        |  Bin [31m0[m -> [32m6144[m bytes
+ .../net11.0/Tests.Core.runtimeconfig.dev.json      |    8 [32m+[m
+ .../Debug/net11.0/Tests.Core.runtimeconfig.json    |   13 [32m+[m
+ ...stPlatform.CommunicationUtilities.resources.dll |  Bin [31m0[m -> [32m16456[m bytes
+ ...rosoft.TestPlatform.CoreUtilities.resources.dll |  Bin [31m0[m -> [32m16928[m bytes
+ ...soft.TestPlatform.CrossPlatEngine.resources.dll |  Bin [31m0[m -> [32m21032[m bytes
+ ...rosoft.Testing.Extensions.MSBuild.resources.dll |  Bin [31m0[m -> [32m15392[m bytes
+ ...soft.Testing.Extensions.Telemetry.resources.dll |  Bin [31m0[m -> [32m15432[m bytes
+ ...t.Testing.Extensions.VSTestBridge.resources.dll |  Bin [31m0[m -> [32m17440[m bytes
+ .../cs/Microsoft.Testing.Platform.resources.dll    |  Bin [31m0[m -> [32m44616[m bytes
+ ....VisualStudio.TestPlatform.Common.resources.dll |  Bin [31m0[m -> [32m20512[m bytes
+ ...alStudio.TestPlatform.ObjectModel.resources.dll |  Bin [31m0[m -> [32m23584[m bytes
+ ...stPlatform.CommunicationUtilities.resources.dll |  Bin [31m0[m -> [32m16960[m bytes
+ ...rosoft.TestPlatform.CoreUtilities.resources.dll |  Bin [31m0[m -> [32m16928[m bytes
+ ...soft.TestPlatform.CrossPlatEngine.resources.dll |  Bin [31m0[m -> [32m21064[m bytes
+ ...rosoft.Testing.Extensions.MSBuild.resources.dll |  Bin [31m0[m -> [32m15392[m bytes
+ ...soft.Testing.Extensions.Telemetry.resources.dll |  Bin [31m0[m -> [32m15392[m bytes
+ ...t.Testing.Extensions.VSTestBridge.resources.dll |  Bin [31m0[m -> [32m17440[m bytes
+ .../de/Microsoft.Testing.Platform.resources.dll    |  Bin [31m0[m -> [32m45088[m bytes
+ ....VisualStudio.TestPlatform.Common.resources.dll |  Bin [31m0[m -> [32m21064[m bytes
+ ...alStudio.TestPlatform.ObjectModel.resources.dll |  Bin [31m0[m -> [32m24096[m bytes
+ ...stPlatform.CommunicationUtilities.resources.dll |  Bin [31m0[m -> [32m16936[m bytes
+ ...rosoft.TestPlatform.CoreUtilities.resources.dll |  Bin [31m0[m -> [32m16968[m bytes
+ ...soft.TestPlatform.CrossPlatEngine.resources.dll |  Bin [31m0[m -> [32m21064[m bytes
+ ...rosoft.Testing.Extensions.MSBuild.resources.dll |  Bin [31m0[m -> [32m15392[m bytes
+ ...soft.Testing.Extensions.Telemetry.resources.dll |  Bin [31m0[m -> [32m15432[m bytes
+ ...t.Testing.Extensions.VSTestBridge.resources.dll |  Bin [31m0[m -> [32m17440[m bytes
+ .../es/Microsoft.Testing.Platform.resources.dll    |  Bin [31m0[m -> [32m45080[m bytes
+ ....VisualStudio.TestPlatform.Common.resources.dll |  Bin [31m0[m -> [32m21032[m bytes
+ ...alStudio.TestPlatform.ObjectModel.resources.dll |  Bin [31m0[m -> [32m24136[m bytes
+ ...stPlatform.CommunicationUtilities.resources.dll |  Bin [31m0[m -> [32m16928[m bytes
+ ...rosoft.TestPlatform.CoreUtilities.resources.dll |  Bin [31m0[m -> [32m16968[m bytes
+ ...soft.TestPlatform.CrossPlatEngine.resources.dll |  Bin [31m0[m -> [32m21032[m bytes
+ ...rosoft.Testing.Extensions.MSBuild.resources.dll |  Bin [31m0[m -> [32m15392[m bytes
+ ...soft.Testing.Extensions.Telemetry.resources.dll |  Bin [31m0[m -> [32m15392[m bytes
+ ...t.Testing.Extensions.VSTestBridge.resources.dll |  Bin [31m0[m -> [32m17432[m bytes
+ .../fr/Microsoft.Testing.Platform.resources.dll    |  Bin [31m0[m -> [32m46624[m bytes
+ ....VisualStudio.TestPlatform.Common.resources.dll |  Bin [31m0[m -> [32m21024[m bytes
+ ...alStudio.TestPlatform.ObjectModel.resources.dll |  Bin [31m0[m -> [32m24096[m bytes
+ ...stPlatform.CommunicationUtilities.resources.dll |  Bin [31m0[m -> [32m16928[m bytes
+ ...rosoft.TestPlatform.CoreUtilities.resources.dll |  Bin [31m0[m -> [32m16928[m bytes
+ ...soft.TestPlatform.CrossPlatEngine.resources.dll |  Bin [31m0[m -> [32m21064[m bytes
+ ...rosoft.Testing.Extensions.MSBuild.resources.dll |  Bin [31m0[m -> [32m15392[m bytes
+ ...soft.Testing.Extensions.Telemetry.resources.dll |  Bin [31m0[m -> [32m15432[m bytes
+ ...t.Testing.Extensions.VSTestBridge.resources.dll |  Bin [31m0[m -> [32m17440[m bytes
+ .../it/Microsoft.Testing.Platform.resources.dll    |  Bin [31m0[m -> [32m44576[m bytes
+ ....VisualStudio.TestPlatform.Common.resources.dll |  Bin [31m0[m -> [32m21024[m bytes
+ ...alStudio.TestPlatform.ObjectModel.resources.dll |  Bin [31m0[m -> [32m24096[m bytes
+ ...stPlatform.CommunicationUtilities.resources.dll |  Bin [31m0[m -> [32m16968[m bytes
+ ...rosoft.TestPlatform.CoreUtilities.resources.dll |  Bin [31m0[m -> [32m17440[m bytes
+ ...soft.TestPlatform.CrossPlatEngine.resources.dll |  Bin [31m0[m -> [32m22072[m bytes
+ ...rosoft.Testing.Extensions.MSBuild.resources.dll |  Bin [31m0[m -> [32m15392[m bytes
+ ...soft.Testing.Extensions.Telemetry.resources.dll |  Bin [31m0[m -> [32m15424[m bytes
+ ...t.Testing.Extensions.VSTestBridge.resources.dll |  Bin [31m0[m -> [32m17992[m bytes
+ .../ja/Microsoft.Testing.Platform.resources.dll    |  Bin [31m0[m -> [32m47648[m bytes
+ ....VisualStudio.TestPlatform.Common.resources.dll |  Bin [31m0[m -> [32m21576[m bytes
+ ...alStudio.TestPlatform.ObjectModel.resources.dll |  Bin [31m0[m -> [32m24608[m bytes
+ ...stPlatform.CommunicationUtilities.resources.dll |  Bin [31m0[m -> [32m16968[m bytes
+ ...rosoft.TestPlatform.CoreUtilities.resources.dll |  Bin [31m0[m -> [32m16928[m bytes
+ ...soft.TestPlatform.CrossPlatEngine.resources.dll |  Bin [31m0[m -> [32m21560[m bytes
+ ...rosoft.Testing.Extensions.MSBuild.resources.dll |  Bin [31m0[m -> [32m15392[m bytes
+ ...soft.Testing.Extensions.Telemetry.resources.dll |  Bin [31m0[m -> [32m15392[m bytes
+ ...t.Testing.Extensions.VSTestBridge.resources.dll |  Bin [31m0[m -> [32m17440[m bytes
+ .../ko/Microsoft.Testing.Platform.resources.dll    |  Bin [31m0[m -> [32m45640[m bytes
+ ....VisualStudio.TestPlatform.Common.resources.dll |  Bin [31m0[m -> [32m21048[m bytes
+ ...alStudio.TestPlatform.ObjectModel.resources.dll |  Bin [31m0[m -> [32m24096[m bytes
+ Tests.Core/bin/Debug/net11.0/nunit.engine.api.dll  |  Bin [31m0[m -> [32m19456[m bytes
+ Tests.Core/bin/Debug/net11.0/nunit.engine.core.dll |  Bin [31m0[m -> [32m107520[m bytes
+ Tests.Core/bin/Debug/net11.0/nunit.engine.dll      |  Bin [31m0[m -> [32m49664[m bytes
+ Tests.Core/bin/Debug/net11.0/nunit.framework.dll   |  Bin [31m0[m -> [32m623104[m bytes
+ .../bin/Debug/net11.0/nunit.framework.legacy.dll   |  Bin [31m0[m -> [32m79360[m bytes
+ ...stPlatform.CommunicationUtilities.resources.dll |  Bin [31m0[m -> [32m16936[m bytes
+ ...rosoft.TestPlatform.CoreUtilities.resources.dll |  Bin [31m0[m -> [32m16968[m bytes
+ ...soft.TestPlatform.CrossPlatEngine.resources.dll |  Bin [31m0[m -> [32m21576[m bytes
+ ...rosoft.Testing.Extensions.MSBuild.resources.dll |  Bin [31m0[m -> [32m15432[m bytes
+ ...soft.Testing.Extensions.Telemetry.resources.dll |  Bin [31m0[m -> [32m15392[m bytes
+ ...t.Testing.Extensions.VSTestBridge.resources.dll |  Bin [31m0[m -> [32m17480[m bytes
+ .../pl/Microsoft.Testing.Platform.resources.dll    |  Bin [31m0[m -> [32m45600[m bytes
+ ....VisualStudio.TestPlatform.Common.resources.dll |  Bin [31m0[m -> [32m21048[m bytes
+ ...alStudio.TestPlatform.ObjectModel.resources.dll |  Bin [31m0[m -> [32m24096[m bytes
+ ...stPlatform.CommunicationUtilities.resources.dll |  Bin [31m0[m -> [32m16440[m bytes
+ ...rosoft.TestPlatform.CoreUtilities.resources.dll |  Bin [31m0[m -> [32m16928[m bytes
+ ...soft.TestPlatform.CrossPlatEngine.resources.dll |  Bin [31m0[m -> [32m21032[m bytes
+ ...rosoft.Testing.Extensions.MSBuild.resources.dll |  Bin [31m0[m -> [32m15392[m bytes
+ ...soft.Testing.Extensions.Telemetry.resources.dll |  Bin [31m0[m -> [32m15392[m bytes
+ ...t.Testing.Extensions.VSTestBridge.resources.dll |  Bin [31m0[m -> [32m17440[m bytes
+ .../pt-BR/Microsoft.Testing.Platform.resources.dll |  Bin [31m0[m -> [32m44576[m bytes
+ ....VisualStudio.TestPlatform.Common.resources.dll |  Bin [31m0[m -> [32m21016[m bytes
+ ...alStudio.TestPlatform.ObjectModel.resources.dll |  Bin [31m0[m -> [32m24136[m bytes
+ ...stPlatform.CommunicationUtilities.resources.dll |  Bin [31m0[m -> [32m17480[m bytes
+ ...rosoft.TestPlatform.CoreUtilities.resources.dll |  Bin [31m0[m -> [32m17440[m bytes
+ ...soft.TestPlatform.CrossPlatEngine.resources.dll |  Bin [31m0[m -> [32m23080[m bytes
+ ...rosoft.Testing.Extensions.MSBuild.resources.dll |  Bin [31m0[m -> [32m15432[m bytes
+ ...soft.Testing.Extensions.Telemetry.resources.dll |  Bin [31m0[m -> [32m15392[m bytes
+ ...t.Testing.Extensions.VSTestBridge.resources.dll |  Bin [31m0[m -> [32m18464[m bytes
+ .../ru/Microsoft.Testing.Platform.resources.dll    |  Bin [31m0[m -> [32m52256[m bytes
+ ....VisualStudio.TestPlatform.Common.resources.dll |  Bin [31m0[m -> [32m23080[m bytes
+ ...alStudio.TestPlatform.ObjectModel.resources.dll |  Bin [31m0[m -> [32m26144[m bytes
+ .../Debug/net11.0/testcentric.engine.metadata.dll  |  Bin [31m0[m -> [32m177664[m bytes
+ Tests.Core/bin/Debug/net11.0/testhost.dll          |  Bin [31m0[m -> [32m49696[m bytes
+ Tests.Core/bin/Debug/net11.0/testhost.exe          |  Bin [31m0[m -> [32m150560[m bytes
+ ...stPlatform.CommunicationUtilities.resources.dll |  Bin [31m0[m -> [32m16952[m bytes
+ ...rosoft.TestPlatform.CoreUtilities.resources.dll |  Bin [31m0[m -> [32m16928[m bytes
+ ...soft.TestPlatform.CrossPlatEngine.resources.dll |  Bin [31m0[m -> [32m21024[m bytes
+ ...rosoft.Testing.Extensions.MSBuild.resources.dll |  Bin [31m0[m -> [32m15392[m bytes
+ ...soft.Testing.Extensions.Telemetry.resources.dll |  Bin [31m0[m -> [32m15432[m bytes
+ ...t.Testing.Extensions.VSTestBridge.resources.dll |  Bin [31m0[m -> [32m17440[m bytes
+ .../tr/Microsoft.Testing.Platform.resources.dll    |  Bin [31m0[m -> [32m44616[m bytes
+ ....VisualStudio.TestPlatform.Common.resources.dll |  Bin [31m0[m -> [32m20552[m bytes
+ ...alStudio.TestPlatform.ObjectModel.resources.dll |  Bin [31m0[m -> [32m23624[m bytes
+ ...stPlatform.CommunicationUtilities.resources.dll |  Bin [31m0[m -> [32m16440[m bytes
+ ...rosoft.TestPlatform.CoreUtilities.resources.dll |  Bin [31m0[m -> [32m16928[m bytes
+ ...soft.TestPlatform.CrossPlatEngine.resources.dll |  Bin [31m0[m -> [32m20024[m bytes
+ ...rosoft.Testing.Extensions.MSBuild.resources.dll |  Bin [31m0[m -> [32m15424[m bytes
+ ...soft.Testing.Extensions.Telemetry.resources.dll |  Bin [31m0[m -> [32m15384[m bytes
+ ...t.Testing.Extensions.VSTestBridge.resources.dll |  Bin [31m0[m -> [32m16920[m bytes
+ .../Microsoft.Testing.Platform.resources.dll       |  Bin [31m0[m -> [32m42016[m bytes
+ ....VisualStudio.TestPlatform.Common.resources.dll |  Bin [31m0[m -> [32m20008[m bytes
+ ...alStudio.TestPlatform.ObjectModel.resources.dll |  Bin [31m0[m -> [32m23112[m bytes
+ ...stPlatform.CommunicationUtilities.resources.dll |  Bin [31m0[m -> [32m16416[m bytes
+ ...rosoft.TestPlatform.CoreUtilities.resources.dll |  Bin [31m0[m -> [32m16928[m bytes
+ ...soft.TestPlatform.CrossPlatEngine.resources.dll |  Bin [31m0[m -> [32m20520[m bytes
+ ...rosoft.Testing.Extensions.MSBuild.resources.dll |  Bin [31m0[m -> [32m15392[m bytes
+ ...soft.Testing.Extensions.Telemetry.resources.dll |  Bin [31m0[m -> [32m15432[m bytes
+ ...t.Testing.Extensions.VSTestBridge.resources.dll |  Bin [31m0[m -> [32m17480[m bytes
+ .../Microsoft.Testing.Platform.resources.dll       |  Bin [31m0[m -> [32m42016[m bytes
+ ....VisualStudio.TestPlatform.Common.resources.dll |  Bin [31m0[m -> [32m20040[m bytes
+ ...alStudio.TestPlatform.ObjectModel.resources.dll |  Bin [31m0[m -> [32m23112[m bytes
+ ....NETCoreApp,Version=v11.0.AssemblyAttributes.cs |    4 [32m+[m
+ .../obj/Debug/net11.0/Tests.Core.AssemblyInfo.cs   |   22 [32m+[m
+ .../net11.0/Tests.Core.AssemblyInfoInputs.cache    |    1 [32m+[m
+ ....Core.GeneratedMSBuildEditorConfig.editorconfig |   18 [32m+[m
+ .../obj/Debug/net11.0/Tests.Core.GlobalUsings.g.cs |   10 [32m+[m
+ .../obj/Debug/net11.0/Tests.Core.assets.cache      |  Bin [31m0[m -> [32m51747[m bytes
+ .../Tests.Core.csproj.AssemblyReference.cache      |  Bin [31m0[m -> [32m9672[m bytes
+ .../Tests.Core.csproj.CoreCompileInputs.cache      |    1 [32m+[m
+ .../net11.0/Tests.Core.csproj.FileListAbsolute.txt |  162 [32m++[m
+ .../obj/Debug/net11.0/Tests.Core.csproj.Up2Date    |    0
+ Tests.Core/obj/Debug/net11.0/Tests.Core.dll        |  Bin [31m0[m -> [32m6144[m bytes
+ ...ore.genautoregisteredextensionsinputcache.cache |    1 [32m+[m
+ .../net11.0/Tests.Core.genruntimeconfig.cache      |    1 [32m+[m
+ ...re.gentestingplatformentrypointinputcache.cache |    1 [32m+[m
+ .../obj/Debug/net11.0/Tests.Core.sourcelink.json   |    1 [32m+[m
+ Tests.Core/obj/Debug/net11.0/ref/Tests.Core.dll    |  Bin [31m0[m -> [32m6656[m bytes
+ Tests.Core/obj/Debug/net11.0/refint/Tests.Core.dll |  Bin [31m0[m -> [32m6656[m bytes
+ Tests.Core/obj/Tests.Core.csproj.nuget.dgspec.json |  401 [32m+++++[m
+ Tests.Core/obj/Tests.Core.csproj.nuget.g.props     |   25 [32m+[m
+ Tests.Core/obj/Tests.Core.csproj.nuget.g.targets   |   12 [32m+[m
+ Tests.Core/obj/project.assets.json                 | 1841 [32m++++++++++++++++++++[m
+ Tests.Core/obj/project.nuget.cache                 |   25 [32m+[m
+ 190 files changed, 3599 insertions(+)
