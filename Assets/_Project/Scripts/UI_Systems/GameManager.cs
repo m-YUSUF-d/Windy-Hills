@@ -75,7 +75,7 @@ namespace WindyHills.Systems
             _isRoundTransitioning = true;
             OnScoreChanged?.Invoke(PlayerWins, EnemyWins);
 
-            string winnerText = playerWonRound ? "TURU KAZANDIN" : "YANKI TURU ALDI";
+            string winnerText = playerWonRound ? "TURU KAZANDIN" : "ENEMY TURU ALDI";
             OnStatusMessage?.Invoke(winnerText);
 
             yield return new WaitForSeconds(roundResetDelay);
