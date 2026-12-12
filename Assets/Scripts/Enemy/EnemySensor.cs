@@ -9,7 +9,7 @@ public class EnemySensor : MonoBehaviour
     [SerializeField] private float detectionRange = 12f;
 
     public Transform Target => target;
-
+    public float DetectionRange => detectionRange;
     public float DistanceToTarget =>
         target == null
             ? Mathf.Infinity

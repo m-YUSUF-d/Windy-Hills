@@ -1,4 +1,5 @@
 
+using Unity.VisualScripting;
 using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody2D))]
@@ -40,21 +41,21 @@ public class EnemyProjectile : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D other)
     {
+        if (other.CompareTag("Enemy"))
+            return;
+
         if (hasHit)
-            return;
-
-        if ((targetLayer.value & (1 << other.gameObject.layer)) == 0)
-            return;
-
-        IDamageable target =
-            other.GetComponentInParent<IDamageable>();
-
-        if (target == null)
             return;
 
         hasHit = true;
 
-        target.TakeDamage(damage, transform.position);
+        if (other.CompareTag("Player"))
+        {
+            IDamageable target = other.GetComponentInParent<IDamageable>();
+
+            if (target != null)
+                target.TakeDamage(damage, transform.position);
+        }
 
         Destroy(gameObject);
     }

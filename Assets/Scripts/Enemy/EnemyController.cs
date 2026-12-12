@@ -2,7 +2,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-public enum BossState
+public enum EnemyState
 {
     Idle,
     Chase,
@@ -27,9 +27,13 @@ public class EnemyController : MonoBehaviour
     [SerializeField] private float preferredDistance = 2.5f;
     [SerializeField] private float distanceTolerance = 0.3f;
 
-    public BossState CurrentState { get; private set; }
-        = BossState.Idle;
+    public EnemyState CurrentState { get; private set; } = EnemyState.Idle;
+    public bool IsExternallyControlled { get; private set; }
 
+    public void SetExternalControl(bool value)
+    {
+        IsExternallyControlled = value;
+    }
     private void Awake()
     {
         if (sensor == null)
@@ -46,18 +50,19 @@ public class EnemyController : MonoBehaviour
     {
         if (health.IsDead)
         {
-            ChangeState(BossState.Dead);
+            ChangeState(EnemyState.Dead);
             return;
         }
-
+        if (IsExternallyControlled)
+            return;
         // Attack ve Recover sırasında normal karar verme durur.
-        if (CurrentState == BossState.Attack ||
-            CurrentState == BossState.Recover)
+        if (CurrentState == EnemyState.Attack ||
+            CurrentState == EnemyState.Recover)
             return;
 
         if (!sensor.IsTargetInRange)
         {
-            ChangeState(BossState.Idle);
+            ChangeState(EnemyState.Idle);
             return;
         }
 
@@ -66,11 +71,11 @@ public class EnemyController : MonoBehaviour
         float distance = sensor.HorizontalDistance;
 
         if (distance > preferredDistance + distanceTolerance)
-            ChangeState(BossState.Chase);
+            ChangeState(EnemyState.Chase);
         else if (distance < preferredDistance - distanceTolerance)
-            ChangeState(BossState.Retreat);
+            ChangeState(EnemyState.Retreat);
         else
-            ChangeState(BossState.MaintainDistance);
+            ChangeState(EnemyState.MaintainDistance);
     }
 
     private void FixedUpdate()
@@ -80,19 +85,20 @@ public class EnemyController : MonoBehaviour
             movement.Stop();
             return;
         }
-
+        if (IsExternallyControlled)
+            return;
         // Saldırı fiziğine müdahale etme.
-        if (CurrentState == BossState.Attack ||
-            CurrentState == BossState.Recover)
+        if (CurrentState == EnemyState.Attack ||
+            CurrentState == EnemyState.Recover)
             return;
 
         switch (CurrentState)
         {
-            case BossState.Chase:
+            case EnemyState.Chase:
                 movement.MoveTowards(sensor.Target);
                 break;
 
-            case BossState.Retreat:
+            case EnemyState.Retreat:
                 movement.MoveAwayFrom(sensor.Target);
                 break;
 
@@ -102,7 +108,7 @@ public class EnemyController : MonoBehaviour
         }
     }
 
-    public void SetActionState(BossState newState)
+    public void SetActionState(EnemyState newState)
     {
         if (health.IsDead)
             return;
@@ -116,10 +122,10 @@ public class EnemyController : MonoBehaviour
             return;
 
         // Update bir sonraki frame'de normal kararı verecek.
-        ChangeState(BossState.Idle);
+        ChangeState(EnemyState.Idle);
     }
 
-    private void ChangeState(BossState newState)
+    private void ChangeState(EnemyState newState)
     {
         if (CurrentState == newState)
             return;

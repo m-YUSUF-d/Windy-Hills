@@ -4,8 +4,10 @@ using System.Collections.Generic;
 using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody2D))]
-public class BossAttackController : MonoBehaviour
+public class EnemyAttackController : MonoBehaviour
 {
+    public bool IsBusy => isBusy;
+
     [Header("References")]
     [SerializeField] private EnemyController bossController;
     [SerializeField] private EnemySensor sensor;
@@ -48,8 +50,8 @@ public class BossAttackController : MonoBehaviour
     [SerializeField] private float dashTelegraph = 0.3f;
     [SerializeField] private float dashHitRadius = 0.6f;
 
-    private bool isBusy;
 
+    private bool isBusy;
     private float nextMeleeTime;
     private float nextProjectileTime;
     private float nextSlamTime;
@@ -308,7 +310,7 @@ public class BossAttackController : MonoBehaviour
     {
         isBusy = true;
 
-        bossController.SetActionState(BossState.Attack);
+        bossController.SetActionState(EnemyState.Attack);
 
         activeRoutine = StartCoroutine(routine);
     }
@@ -317,7 +319,7 @@ public class BossAttackController : MonoBehaviour
     {
         rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
 
-        bossController.SetActionState(BossState.Recover);
+        bossController.SetActionState(EnemyState.Recover);
 
         yield return new WaitForSeconds(recoveryDuration);
 
@@ -401,7 +403,7 @@ public class BossAttackController : MonoBehaviour
             Gizmos.DrawWireCube(center, meleeSize);
         }
 
-        Gizmos.color = Color.yellow;
+        Gizmos.color = Color.red;
 
         Gizmos.DrawWireSphere(transform.position, slamRadius);
     }
