@@ -114,4 +114,22 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         if (currentHealth != previousHealth)
             HealthChanged?.Invoke(currentHealth, maxHealth);
     }
+
+    public void ResetHealth()
+    {
+        if (invulnerabilityCoroutine != null)
+        {
+            StopCoroutine(invulnerabilityCoroutine);
+            invulnerabilityCoroutine = null;
+        }
+
+        currentHealth = maxHealth;
+        isDead = false;
+        isInvulnerable = false;
+
+        rb.linearVelocity = Vector2.zero;
+        rb.angularVelocity = 0f;
+
+        HealthChanged?.Invoke(currentHealth, maxHealth);
+    }
 }

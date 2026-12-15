@@ -25,7 +25,7 @@ Transform:
   m_GameObject: {fileID: 994238781095195700}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: -0.5, z: 0}
+  m_LocalPosition: {x: 0, y: -0.1, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -56,7 +56,7 @@ Transform:
   m_GameObject: {fileID: 3490565777421324346}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.6, y: 0, z: 0}
+  m_LocalPosition: {x: 0.4, y: 0.5, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -74,13 +74,16 @@ GameObject:
   - component: {fileID: 5536727253760833429}
   - component: {fileID: 5214503617004691192}
   - component: {fileID: 316658434598125549}
-  - component: {fileID: 52238641763115573}
-  - component: {fileID: 3920605590970773108}
-  - component: {fileID: 1043321365960004593}
-  - component: {fileID: 6654064821662000067}
-  m_Layer: 0
+  - component: {fileID: 296683122480466206}
+  - component: {fileID: 363655566663051019}
+  - component: {fileID: 6042853886525251915}
+  - component: {fileID: 4398344441195500898}
+  - component: {fileID: 3240873163569078631}
+  - component: {fileID: 238565579409830326}
+  - component: {fileID: 857450164354118883}
+  m_Layer: 3
   m_Name: Enemy
-  m_TagString: Untagged
+  m_TagString: Enemy
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -98,8 +101,8 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 4236033201575288161}
   - {fileID: 6747424791651494169}
+  - {fileID: 4236033201575288161}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!212 &5536727253760833429
@@ -151,8 +154,8 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 7482667652216324306, guid: 311925a002f4447b3a28927169b83ea6, type: 3}
-  m_Color: {r: 0.9245283, g: 0.33879596, b: 0, a: 1}
+  m_Sprite: {fileID: 8793639957104055765, guid: 4fb9609c4c1cd1fd8b222e2ad895c6b5, type: 3}
+  m_Color: {r: 1, g: 0, b: 0, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -222,19 +225,19 @@ BoxCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: 0, y: 0}
+  m_Offset: {x: 0, y: 0.65}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0.5, y: 0.5}
-    oldSize: {x: 1, y: 1}
+    oldSize: {x: 1.0625, y: 2}
     newSize: {x: 1, y: 1}
     adaptiveTilingThreshold: 0.5
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 1, y: 1}
+  m_Size: {x: 0.8, y: 1.5}
   m_EdgeRadius: 0
---- !u!114 &52238641763115573
+--- !u!114 &296683122480466206
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -243,11 +246,15 @@ MonoBehaviour:
   m_GameObject: {fileID: 3968515643202798992}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fa40acb711cba65408f30c1b0d979e61, type: 3}
+  m_Script: {fileID: 11500000, guid: 87d5ef96c5f86af4e96594b6a38f3091, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::WindyHills.Gameplay.HealthSystem
-  maxHealth: 100
---- !u!114 &3920605590970773108
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyController
+  sensor: {fileID: 0}
+  movement: {fileID: 0}
+  health: {fileID: 0}
+  preferredDistance: 2.5
+  distanceTolerance: 0.3
+--- !u!114 &363655566663051019
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -256,53 +263,131 @@ MonoBehaviour:
   m_GameObject: {fileID: 3968515643202798992}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f66e5b93b10d5fd479cd649e3df1a5e9, type: 3}
+  m_Script: {fileID: 11500000, guid: bedf473cbb38841488bac587a6021d7a, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::WindyHills.Gameplay.CharacterMotor2D
-  moveSpeed: 7
-  jumpForce: 13
-  groundCheck: {fileID: 4236033201575288161}
-  groundCheckRadius: 0.2
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyHealth
+  maxHealth: 20
+--- !u!114 &6042853886525251915
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3968515643202798992}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 94fc7f02f2814844cbfdca9314210253, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyMovement
+  moveSpeed: 4.5
+  acceleration: 40
+  deceleration: 40
+  spriteRenderer: {fileID: 0}
+--- !u!114 &4398344441195500898
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3968515643202798992}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 500c48fa31428d442925c76a69d21153, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemySensor
+  target: {fileID: 0}
+  detectionRange: 17.5
+--- !u!114 &3240873163569078631
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3968515643202798992}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ec96d1981ee162644869e748ee8b44d5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyAIEnvironment
+  player: {fileID: 0}
+  playerController: {fileID: 0}
+  playerHealth: {fileID: 0}
+  enemyController: {fileID: 0}
+  enemySensor: {fileID: 0}
+  enemyMovement: {fileID: 0}
+  enemyHealth: {fileID: 0}
+  enemyAttack: {fileID: 0}
+  maxEnemySpeed: 12
+  maxPlayerSpeed: 8
+  maxJumpSpeed: 14
+  stepPenalty: 0.001
+--- !u!114 &238565579409830326
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3968515643202798992}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20af313ea8a24074e91d8b6a3df6bf6c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyDQNTrainer
+  environment: {fileID: 3240873163569078631}
+  decisionInterval: 0.5
+  trainStepsPerDecision: 1
+  batchSize: 32
+  memoryCapacity: 10000
+  hiddenSize: 64
+  learningRate: 0.001
+  gamma: 0.99
+  initialEpsilon: 1
+  minEpsilon: 0.05
+  epsilonDecay: 0.995
+  targetUpdateFrequency: 100
+--- !u!114 &857450164354118883
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3968515643202798992}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a95778fb8b23503499202af6d5373e58, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyAttackController
+  bossController: {fileID: 0}
+  sensor: {fileID: 0}
+  movement: {fileID: 0}
+  attackOrigin: {fileID: 6747424791651494169}
+  rb: {fileID: 0}
+  recoveryDuration: 0.5
+  playerLayer:
+    serializedVersion: 2
+    m_Bits: 128
+  meleeDamage: 2
+  meleeSize: {x: 1.5, y: 1}
+  meleeOffset: 0.8
+  meleeTelegraph: 0.4
+  meleeCooldown: 2
+  projectilePrefab: {fileID: 3681642623026271773, guid: ddf49ddb62d90d14b91b6ebbd81d6947, type: 3}
+  projectileSpeed: 7
+  projectileCooldown: 3
+  projectileTelegraph: 0.5
+  slamDamage: 3
+  slamJumpForce: 9
+  slamFallSpeed: 15
+  slamRadius: 2
+  slamTelegraph: 0.6
+  slamCooldown: 5
+  groundCheckDistance: 1.2
   groundLayer:
     serializedVersion: 2
     m_Bits: 64
-  visualRoot: {fileID: 0}
-  animator: {fileID: 0}
---- !u!114 &1043321365960004593
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3968515643202798992}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 466c549bb774f5e4c8f65e59684df41a, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::WindyHills.Gameplay.CombatController
-  shadowBoltPrefab: {fileID: 6198970059349985287, guid: f8f9c32424884ff44b4fb0f225a63e02, type: 3}
-  sealTrapPrefab: {fileID: 1674115275161041772, guid: e3e52ebaa6022fa41affb7fd9d4d29cc, type: 3}
-  firePoint: {fileID: 0}
-  boltCooldown: 1.2
-  trapCooldown: 4
-  shockwaveCooldown: 3
-  shockwaveRadius: 2.5
-  shockwaveDamage: 20
-  shockwaveKnockback: 10
---- !u!114 &6654064821662000067
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3968515643202798992}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5134517447bae4140b337c15755377f1, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::WindyHills.Gameplay.EnemyAIBrain
-  playerTarget: {fileID: 0}
-  arenaHud: {fileID: 0}
-  decisionInterval: 0.2
-  meleeRange: 2.3
-  preferredRange: 6
+  dashDamage: 2
+  dashSpeed: 12
+  dashDuration: 0.35
+  dashCooldown: 3
+  dashTelegraph: 0.3
+  dashHitRadius: 0.6

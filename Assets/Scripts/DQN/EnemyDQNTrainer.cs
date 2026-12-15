@@ -5,6 +5,8 @@ using UnityEngine;
 
 public class EnemyDQNTrainer : MonoBehaviour
 {
+    private int episodeCount;
+
     [Header("References")]
     [SerializeField] private EnemyAIEnvironment environment;
 
@@ -60,11 +62,15 @@ public class EnemyDQNTrainer : MonoBehaviour
     private bool episodeFinished;
     private bool initialized;
 
+    private string ModelDirectory =>
+    Path.Combine(
+        Directory.GetParent(Application.dataPath).FullName,
+        "TrainingData",
+        "Models"
+    );
+
     private string ModelPath =>
-        Path.Combine(
-            Application.persistentDataPath,
-            "EnemyDQNModel.json"
-        );
+        Path.Combine(ModelDirectory, "EnemyDQNModel.json");
 
     [Serializable]
     private class ModelData
@@ -113,8 +119,8 @@ public class EnemyDQNTrainer : MonoBehaviour
             targetUpdateFrequency: targetUpdateFrequency
         );
 
+        episodeCount = TrainingLogger.GetLastEpisodeNumber();
         LoadModel();
-
         environment.ResetRewardTracking();
 
         initialized = true;
@@ -151,7 +157,9 @@ public class EnemyDQNTrainer : MonoBehaviour
 
     private void BeginEpisode()
     {
+        episodeCount++;
         episodeReward = 0f;
+
         if (environment.IsEpisodeDone)
         {
             FinishEpisode();
@@ -159,7 +167,6 @@ public class EnemyDQNTrainer : MonoBehaviour
         }
 
         float[] state = environment.GetObservation();
-
         ChooseAndExecute(state);
     }
 
@@ -193,6 +200,7 @@ public class EnemyDQNTrainer : MonoBehaviour
         ChooseAndExecute(nextState);
     }
 
+
     private void ChooseAndExecute(float[] state)
     {
         if (state == null)
@@ -201,18 +209,23 @@ public class EnemyDQNTrainer : MonoBehaviour
         int action = agent.SelectAction(state);
 
         if (action < 0)
-        {
-            Debug.LogError("DQN could not select an action.");
             return;
-        }
 
         previousState = (float[])state.Clone();
         previousAction = action;
         hasPendingAction = true;
 
-        environment.ExecuteAction(
-            (EnemyAIAction)action
+        EnemyAIAction selectedAction = (EnemyAIAction)action;
+
+        Debug.Log(
+            $"[DQN] Episode: {episodeCount} | " +
+            $"Action ID: {action} | " +
+            $"Action: {selectedAction} | " +
+            $"Epsilon: {agent.Epsilon:F3} | " +
+            $"Memory: {agent.MemoryCount}"
         );
+
+        environment.ExecuteAction(selectedAction);
     }
 
     private void TrainAvailable()
@@ -248,31 +261,72 @@ public class EnemyDQNTrainer : MonoBehaviour
         hasPendingAction = false;
         episodeFinished = true;
 
-        completedEpisodes++;
-
-        if (environment.DidEnemyWin)
-            enemyWins++;
-        else if (environment.DidEnemyLose)
-            enemyLosses++;
-
-        float winRate = completedEpisodes > 0
-            ? (float)enemyWins / completedEpisodes * 100f
-            : 0f;
-
-        Debug.Log(
-            $"Episode: {completedEpisodes}\n" +
-            $"Episode Reward: {episodeReward:F2}\n" +
-            $"Enemy Wins: {enemyWins}\n" +
-            $"Enemy Losses: {enemyLosses}\n" +
-            $"Win Rate: {winRate:F1}%\n" +
-            $"Epsilon: {agent.Epsilon:F3}\n" +
-            $"Memory: {agent.MemoryCount}\n" +
-            $"Training Steps: {agent.TrainingSteps}"
+        TrainingLogger.LogEpisode(
+            episodeCount,
+            episodeReward,
+            agent.Epsilon,
+            agent.MemoryCount
         );
 
         SaveModel();
+
+        Debug.Log(
+            $"Episode: {episodeCount} | " +
+            $"Reward: {episodeReward:F2} | " +
+            $"Memory: {agent.MemoryCount} | " +
+            $"Epsilon: {agent.Epsilon:F3}"
+        );
     }
     [ContextMenu("Save DQN Model")]
+
+    public void CompleteCurrentEpisode()
+    {
+        if (!initialized || agent == null || environment == null)
+            return;
+
+        if (episodeFinished)
+            return;
+
+        // Ölümden kaynaklanan son ödülü ve terminal deneyimi kaydet.
+        FinishEpisode();
+    }
+
+    public void StartNextEpisode()
+    {
+        if (!initialized || agent == null || environment == null)
+            return;
+
+        if (!episodeFinished)
+        {
+            Debug.LogError(
+                "EnemyDQNTrainer: Previous episode has not finished!"
+            );
+
+            return;
+        }
+
+        // Önceki episode'a ait geçici verileri temizle.
+        episodeFinished = false;
+        hasPendingAction = false;
+
+        previousState = null;
+        previousAction = 0;
+
+        decisionTimer = 0f;
+
+        // Yeni karakter sağlık değerlerinden ödül takibini başlat.
+        environment.ResetRewardTracking();
+
+        // Agent yeniden oluşturulmaz.
+        // Replay Buffer, epsilon ve öğrenilmiş ağırlıklar korunur.
+        BeginEpisode();
+
+        Debug.Log(
+            $"DQN: Episode {episodeCount} started. " +
+            $"Memory: {agent.MemoryCount} | " +
+            $"Epsilon: {agent.Epsilon:F3}"
+        );
+    }
     private void SaveModel()
     {
         if (agent == null)
@@ -294,7 +348,7 @@ public class EnemyDQNTrainer : MonoBehaviour
             };
 
             string json = JsonUtility.ToJson(data, true);
-
+            Directory.CreateDirectory(ModelDirectory);
             File.WriteAllText(ModelPath, json);
 
             Debug.Log(

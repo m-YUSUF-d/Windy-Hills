@@ -17,7 +17,7 @@ public class CombatManager : MonoBehaviour
         if (playerHealth == null || bossHealth == null)
         {
             Debug.LogError(
-                "CombatManager: PlayerHealth or BossHealth is missing!"
+                "CombatManager: PlayerHealth or EnemyHealth is missing!"
             );
 
             enabled = false;
@@ -40,7 +40,7 @@ public class CombatManager : MonoBehaviour
             playerHealth.Died += OnPlayerDied;
 
         if (bossHealth != null)
-            bossHealth.Died += OnBossDied;
+            bossHealth.Died += OnEnemyDied;
     }
 
     private void OnDisable()
@@ -49,7 +49,7 @@ public class CombatManager : MonoBehaviour
             playerHealth.Died -= OnPlayerDied;
 
         if (bossHealth != null)
-            bossHealth.Died -= OnBossDied;
+            bossHealth.Died -= OnEnemyDied;
     }
 
     private void Start()
@@ -69,7 +69,7 @@ public class CombatManager : MonoBehaviour
         SetGameState(GameState.Defeat);
     }
 
-    private void OnBossDied()
+    private void OnEnemyDied()
     {
         if (CurrentGameState != GameState.Playing)
             return;
@@ -96,14 +96,33 @@ public class CombatManager : MonoBehaviour
         Time.timeScale = 0f;
     }
 
+    public void ResetForNextEpisode()
+    {
+        if (playerHealth.IsDead || bossHealth.IsDead)
+        {
+            Debug.LogError(
+                "CombatManager: Cannot start episode. Characters are still dead."
+            );
+
+            return;
+        }
+
+        Time.timeScale = 1f;
+
+        CurrentGameState = GameState.Playing;
+
+        GameStateChanged?.Invoke(CurrentGameState);
+
+        Debug.Log("CombatManager: Next episode is ready.");
+    }
+
     public void RestartCombat()
     {
         Time.timeScale = 1f;
 
-        UnityEngine.SceneManagement.SceneManager
-            .LoadScene(
-                UnityEngine.SceneManagement.SceneManager
-                    .GetActiveScene().buildIndex
-            );
+        UnityEngine.SceneManagement.SceneManager.LoadScene(
+            UnityEngine.SceneManagement.SceneManager
+                .GetActiveScene().buildIndex
+        );
     }
 }

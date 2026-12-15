@@ -34,7 +34,7 @@ public class EnemyHealth : MonoBehaviour, IDamageable
 
         HealthChanged?.Invoke(currentHealth, maxHealth);
 
-        Debug.Log($"Boss Health: {currentHealth}/{maxHealth}");
+        Debug.Log($"Enemy Health: {currentHealth}/{maxHealth}");
 
         if (currentHealth <= 0)
             Die();
@@ -46,8 +46,19 @@ public class EnemyHealth : MonoBehaviour, IDamageable
 
         rb.linearVelocity = Vector2.zero;
 
-        Debug.Log("Boss Died!");
+        Debug.Log("Enemy Died!");
 
         Died?.Invoke();
+    }
+
+    public void ResetHealth()
+    {
+        currentHealth = maxHealth;
+        IsDead = false;
+
+        rb.linearVelocity = Vector2.zero;
+        rb.angularVelocity = 0f;
+
+        HealthChanged?.Invoke(currentHealth, maxHealth);
     }
 }
