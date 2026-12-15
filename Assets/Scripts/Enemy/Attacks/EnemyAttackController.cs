@@ -2,6 +2,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 [RequireComponent(typeof(Rigidbody2D))]
 public class EnemyAttackController : MonoBehaviour
@@ -9,11 +10,16 @@ public class EnemyAttackController : MonoBehaviour
     public bool IsBusy => isBusy;
 
     [Header("References")]
-    [SerializeField] private EnemyController bossController;
+    [FormerlySerializedAs("bossController")]
+    [SerializeField] private EnemyController enemyController;
+
     [SerializeField] private EnemySensor sensor;
     [SerializeField] private EnemyMovement movement;
     [SerializeField] private Transform attackOrigin;
     [SerializeField] private Rigidbody2D rb;
+    [SerializeField] private Collider2D bodyCollider;
+
+    private EnemyHealth enemyHealth;
 
     [Header("General")]
     [SerializeField] private float recoveryDuration = 0.5f;
@@ -50,8 +56,8 @@ public class EnemyAttackController : MonoBehaviour
     [SerializeField] private float dashTelegraph = 0.3f;
     [SerializeField] private float dashHitRadius = 0.6f;
 
-
     private bool isBusy;
+
     private float nextMeleeTime;
     private float nextProjectileTime;
     private float nextSlamTime;
@@ -59,13 +65,26 @@ public class EnemyAttackController : MonoBehaviour
 
     private Coroutine activeRoutine;
 
+    // Dash reset variables.
+    private bool dashActive;
+    private bool dashCancelled;
+
+    private float dashOriginalGravityScale;
+    private bool dashOriginalIsTrigger;
+
     private void Awake()
     {
         if (rb == null)
             rb = GetComponent<Rigidbody2D>();
 
-        if (bossController == null)
-            bossController = GetComponent<EnemyController>();
+        if (bodyCollider == null)
+            bodyCollider = GetComponent<Collider2D>();
+
+        if (enemyController == null)
+            enemyController = GetComponent<EnemyController>();
+
+        if (enemyHealth == null)
+            enemyHealth = GetComponent<EnemyHealth>();
 
         if (sensor == null)
             sensor = GetComponent<EnemySensor>();
@@ -76,13 +95,12 @@ public class EnemyAttackController : MonoBehaviour
 
     private void OnDisable()
     {
-        if (activeRoutine != null)
-            StopCoroutine(activeRoutine);
-
-        isBusy = false;
+        CancelCurrentAttack();
     }
 
+    // =========================================
     // 1. MELEE SLASH
+    // =========================================
 
     public void TryMeleeSlash()
     {
@@ -100,7 +118,8 @@ public class EnemyAttackController : MonoBehaviour
 
         yield return new WaitForSeconds(meleeTelegraph);
 
-        Vector2 center = (Vector2)attackOrigin.position +
+        Vector2 center =
+            (Vector2)attackOrigin.position +
             Vector2.right * movement.FacingDirection * meleeOffset;
 
         Collider2D[] hits = Physics2D.OverlapBoxAll(
@@ -115,7 +134,9 @@ public class EnemyAttackController : MonoBehaviour
         yield return EndAttack();
     }
 
+    // =========================================
     // 2. PROJECTILE
+    // =========================================
 
     public void TryProjectile()
     {
@@ -163,14 +184,19 @@ public class EnemyAttackController : MonoBehaviour
             else
             {
                 Destroy(projectile);
-                Debug.LogWarning("Projectile prefab has no BossProjectile!");
+
+                Debug.LogWarning(
+                    "Projectile prefab has no EnemyProjectile!"
+                );
             }
         }
 
         yield return EndAttack();
     }
 
+    // =========================================
     // 3. GROUND SLAM
+    // =========================================
 
     public void TryGroundSlam()
     {
@@ -181,7 +207,6 @@ public class EnemyAttackController : MonoBehaviour
 
         StartAttack(GroundSlamRoutine());
     }
-
 
     private IEnumerator GroundSlamRoutine()
     {
@@ -194,14 +219,17 @@ public class EnemyAttackController : MonoBehaviour
             slamJumpForce
         );
 
-        // Boss yükselirken bekle.
+        // Enemy yükselirken bekle.
         while (rb.linearVelocity.y > 0.1f)
             yield return new WaitForFixedUpdate();
 
         // Aşağı doğru güçlü şekilde düş.
-        rb.linearVelocity = new Vector2(0f, -slamFallSpeed);
+        rb.linearVelocity = new Vector2(
+            0f,
+            -slamFallSpeed
+        );
 
-        // Zemine temas edene kadar bekle (maksimum 3 saniye).
+        // Zemine temas edene kadar bekle.
         float elapsed = 0f;
         bool grounded = false;
 
@@ -218,19 +246,20 @@ public class EnemyAttackController : MonoBehaviour
                 break;
 
             yield return new WaitForFixedUpdate();
+
             elapsed += Time.fixedDeltaTime;
         }
 
         if (!grounded)
         {
             rb.linearVelocity = Vector2.zero;
+
             yield return EndAttack();
             yield break;
         }
 
         rb.linearVelocity = Vector2.zero;
 
-        // Yere çarptığında çevresine hasar ver.
         Collider2D[] hits = Physics2D.OverlapCircleAll(
             transform.position,
             slamRadius,
@@ -242,7 +271,9 @@ public class EnemyAttackController : MonoBehaviour
         yield return EndAttack();
     }
 
+    // =========================================
     // 4. DASH ATTACK
+    // =========================================
 
     public void TryDashAttack()
     {
@@ -260,96 +291,206 @@ public class EnemyAttackController : MonoBehaviour
 
         yield return new WaitForSeconds(dashTelegraph);
 
-        int direction = movement.FacingDirection;
+        Transform target = sensor.Target;
+
+        if (target == null)
+        {
+            yield return EndAttack();
+            yield break;
+        }
+
+        // Player yönünü hesapla.
+        Vector2 dashDirection =
+            ((Vector2)target.position - rb.position).normalized;
+
+        if (dashDirection.sqrMagnitude < 0.0001f)
+        {
+            dashDirection =
+                Vector2.right * movement.FacingDirection;
+        }
+
+        // Mevcut fizik ayarlarını sakla.
+        dashOriginalGravityScale = rb.gravityScale;
+        dashOriginalIsTrigger = bodyCollider.isTrigger;
+
+        dashActive = true;
+        dashCancelled = false;
+
+        // Dash sırasında fizik ayarlarını değiştir.
+        rb.gravityScale = 0f;
+        bodyCollider.isTrigger = true;
 
         float elapsed = 0f;
         bool hasHit = false;
 
-        while (elapsed < dashDuration)
+        try
         {
-            rb.linearVelocity = new Vector2(
-                direction * dashSpeed,
-                rb.linearVelocity.y
-            );
-
-            if (!hasHit)
+            while (elapsed < dashDuration && !dashCancelled)
             {
-                Collider2D[] hits = Physics2D.OverlapCircleAll(
-                    attackOrigin.position,
-                    dashHitRadius,
-                    playerLayer
-                );
+                // Player yönünde hareket.
+                rb.linearVelocity = dashDirection * dashSpeed;
 
-                if (DamageTargets(hits, dashDamage))
-                    hasHit = true;
+                if (!hasHit)
+                {
+                    Collider2D[] hits = Physics2D.OverlapCircleAll(
+                        attackOrigin.position,
+                        dashHitRadius,
+                        playerLayer
+                    );
+
+                    if (DamageTargets(hits, dashDamage))
+                        hasHit = true;
+                }
+
+                elapsed += Time.fixedDeltaTime;
+
+                yield return new WaitForFixedUpdate();
             }
+        }
+        finally
+        {
+            // Dash bittiğinde veya coroutine sonlandığında
+            // eski fizik ayarlarını geri yükle.
+            RestoreDashPhysics();
 
-            elapsed += Time.fixedDeltaTime;
-
-            yield return new WaitForFixedUpdate();
+            if (rb != null)
+            {
+                rb.linearVelocity = Vector2.zero;
+                rb.angularVelocity = 0f;
+            }
         }
 
-        rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
+        if (dashCancelled)
+            yield break;
 
         yield return EndAttack();
     }
 
+    // =========================================
+    // DASH PHYSICS RESET
+    // =========================================
+
+    private void RestoreDashPhysics()
+    {
+        if (!dashActive)
+            return;
+
+        if (rb != null)
+            rb.gravityScale = dashOriginalGravityScale;
+
+        if (bodyCollider != null)
+            bodyCollider.isTrigger = dashOriginalIsTrigger;
+
+        dashActive = false;
+    }
+
+    // =========================================
+    // CANCEL CURRENT ATTACK
+    // =========================================
+
+    public void CancelCurrentAttack()
+    {
+        // Dash'in devam etmesini engelle.
+        dashCancelled = true;
+
+        // Coroutine durdurulmadan önce fizik ayarlarını geri yükle.
+        RestoreDashPhysics();
+
+        // Bütün saldırı coroutine'lerini durdur.
+        StopAllCoroutines();
+
+        activeRoutine = null;
+        isBusy = false;
+
+        // Fizik hareketini temizle.
+        if (rb != null)
+        {
+            rb.linearVelocity = Vector2.zero;
+            rb.angularVelocity = 0f;
+        }
+
+        Debug.Log(
+            "EnemyAttackController: Current attack cancelled."
+        );
+    }
+
+    // =========================================
     // COMMON METHODS
+    // =========================================
 
     private bool CanAttack()
     {
         return !isBusy &&
-               bossController != null &&
-               !bossController.GetComponent<EnemyHealth>().IsDead &&
+               enemyController != null &&
+               enemyHealth != null &&
+               !enemyHealth.IsDead &&
                sensor != null &&
                sensor.IsTargetInRange &&
-               attackOrigin != null;
+               attackOrigin != null &&
+               movement != null &&
+               rb != null &&
+               bodyCollider != null;
     }
 
     private void StartAttack(IEnumerator routine)
     {
         isBusy = true;
+        dashCancelled = false;
 
-        bossController.SetActionState(EnemyState.Attack);
+        enemyController.SetActionState(EnemyState.Attack);
 
         activeRoutine = StartCoroutine(routine);
     }
 
     private IEnumerator EndAttack()
     {
-        rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
+        rb.linearVelocity = new Vector2(
+            0f,
+            rb.linearVelocity.y
+        );
 
-        bossController.SetActionState(EnemyState.Recover);
+        enemyController.SetActionState(EnemyState.Recover);
 
         yield return new WaitForSeconds(recoveryDuration);
 
         isBusy = false;
         activeRoutine = null;
 
-        bossController.ResumeDecision();
+        enemyController.ResumeDecision();
     }
 
     private void FaceTarget()
     {
-        if (sensor.Target != null)
+        if (sensor != null &&
+            sensor.Target != null &&
+            movement != null)
+        {
             movement.FaceTarget(sensor.Target);
+        }
     }
 
     private bool DamageTargets(Collider2D[] hits, int damage)
     {
         bool damaged = false;
 
-        HashSet<IDamageable> damagedTargets = new HashSet<IDamageable>();
+        HashSet<IDamageable> damagedTargets =
+            new HashSet<IDamageable>();
 
         foreach (Collider2D hit in hits)
         {
+            if (hit == null)
+                continue;
+
             IDamageable target =
                 hit.GetComponentInParent<IDamageable>();
 
             if (target == null || !damagedTargets.Add(target))
                 continue;
 
-            target.TakeDamage(damage, attackOrigin.position);
+            target.TakeDamage(
+                damage,
+                attackOrigin.position
+            );
 
             damaged = true;
         }
@@ -357,7 +498,9 @@ public class EnemyAttackController : MonoBehaviour
         return damaged;
     }
 
+    // =========================================
     // DEBUG TEST METHODS
+    // =========================================
 
     [ContextMenu("Debug/1 - Melee Slash")]
     private void DebugMelee()
@@ -383,6 +526,10 @@ public class EnemyAttackController : MonoBehaviour
         TryDashAttack();
     }
 
+    // =========================================
+    // GIZMOS
+    // =========================================
+
     private void OnDrawGizmosSelected()
     {
         if (attackOrigin == null)
@@ -397,14 +544,21 @@ public class EnemyAttackController : MonoBehaviour
 
         if (movement != null)
         {
-            Vector3 center = attackOrigin.position +
+            Vector3 center =
+                attackOrigin.position +
                 Vector3.right * movement.FacingDirection * meleeOffset;
 
-            Gizmos.DrawWireCube(center, meleeSize);
+            Gizmos.DrawWireCube(
+                center,
+                meleeSize
+            );
         }
 
         Gizmos.color = Color.red;
 
-        Gizmos.DrawWireSphere(transform.position, slamRadius);
+        Gizmos.DrawWireSphere(
+            transform.position,
+            slamRadius
+        );
     }
 }

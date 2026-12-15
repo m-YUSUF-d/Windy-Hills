@@ -22,6 +22,10 @@ public class EnemyAIEnvironment : MonoBehaviour
     [Header("Reward")]
     [SerializeField, Min(0f)] private float stepPenalty = 0.001f;
 
+    [Header("Distance Reward")]
+    [SerializeField, Min(0.1f)]
+    private float preferredAttackDistance = 2f;
+
     private Rigidbody2D playerRb;
     private Rigidbody2D enemyRb;
 
@@ -30,13 +34,16 @@ public class EnemyAIEnvironment : MonoBehaviour
     private int previousPlayerHealth;
     private int previousEnemyHealth;
 
+    private float previousDistance;
+
     private bool terminalRewardCollected;
 
     public bool DidEnemyWin =>
-    playerHealth != null && playerHealth.IsDead;
+        playerHealth != null && playerHealth.IsDead;
 
     public bool DidEnemyLose =>
         enemyHealth != null && enemyHealth.IsDead;
+
     public EnemyAIAction CurrentAction => currentAction;
 
     public bool IsAttackBusy =>
@@ -47,7 +54,9 @@ public class EnemyAIEnvironment : MonoBehaviour
         enemyHealth != null &&
         (playerHealth.IsDead || enemyHealth.IsDead);
 
+    // =========================================
     // INITIALIZATION
+    // =========================================
 
     private void Awake()
     {
@@ -117,14 +126,18 @@ public class EnemyAIEnvironment : MonoBehaviour
             enemyRb != null;
 
         if (!valid)
+        {
             Debug.LogError(
                 "EnemyAIEnvironment: Missing references. Check the Inspector."
             );
+        }
 
         return valid;
     }
 
+    // =========================================
     // STATE
+    // =========================================
 
     public float[] GetObservation()
     {
@@ -141,7 +154,10 @@ public class EnemyAIEnvironment : MonoBehaviour
             playerHealth == null ||
             enemyHealth == null)
         {
-            Debug.LogError("EnemyAIEnvironment: Cannot create observation.");
+            Debug.LogError(
+                "EnemyAIEnvironment: Cannot create observation."
+            );
+
             return null;
         }
 
@@ -163,12 +179,18 @@ public class EnemyAIEnvironment : MonoBehaviour
         );
     }
 
+    // =========================================
     // ACTION
+    // =========================================
 
     public void ExecuteAction(EnemyAIAction action)
     {
-        if (IsEpisodeDone || enemyAttack == null || enemyAttack.IsBusy)
+        if (IsEpisodeDone ||
+            enemyAttack == null ||
+            enemyAttack.IsBusy)
+        {
             return;
+        }
 
         currentAction = action;
 
@@ -224,59 +246,105 @@ public class EnemyAIEnvironment : MonoBehaviour
         }
     }
 
+    // =========================================
     // REWARD
+    // =========================================
 
     public float CollectReward()
     {
-        if (playerHealth == null || enemyHealth == null)
+        if (playerHealth == null ||
+            enemyHealth == null ||
+            enemySensor == null)
+        {
             return 0f;
+        }
 
         if (IsEpisodeDone && terminalRewardCollected)
             return 0f;
 
+        // Güncel Enemy - Player mesafesi.
+        float currentDistance = GetCurrentDistance();
+
+        // Hasar, ölüm ve mesafe ödüllerini hesapla.
         float reward = EnemyAIReward.Calculate(
             previousPlayerHealth,
             playerHealth.CurrentHealth,
+            playerHealth.MaxHealth,
+
             previousEnemyHealth,
             enemyHealth.CurrentHealth,
+            enemyHealth.MaxHealth,
+
             playerHealth.IsDead,
-            enemyHealth.IsDead
+            enemyHealth.IsDead,
+
+            previousDistance,
+            currentDistance,
+            preferredAttackDistance
         );
 
+        // Episode bittiyse terminal ödülünü işaretle.
         if (IsEpisodeDone)
         {
             terminalRewardCollected = true;
         }
         else
         {
+            // Zaman cezası.
             reward -= stepPenalty;
         }
 
-        UpdateRewardBaseline();
+        // Bir sonraki ödül hesabı için değerleri güncelle.
+        UpdateRewardBaseline(currentDistance);
 
         return reward;
     }
 
+    // =========================================
+    // DISTANCE
+    // =========================================
+
+    private float GetCurrentDistance()
+    {
+        if (enemySensor == null ||
+            enemySensor.Target == null)
+        {
+            return 0f;
+        }
+
+        return enemySensor.DistanceToTarget;
+    }
+
+    // =========================================
     // REWARD TRACKING
+    // =========================================
 
     public void ResetRewardTracking()
     {
-        if (playerHealth == null || enemyHealth == null)
+        if (playerHealth == null ||
+            enemyHealth == null)
         {
             Debug.LogError(
                 "EnemyAIEnvironment: Cannot reset reward tracking. Health references are missing."
             );
+
             return;
         }
 
         terminalRewardCollected = false;
 
-        UpdateRewardBaseline();
+        previousPlayerHealth = playerHealth.CurrentHealth;
+        previousEnemyHealth = enemyHealth.CurrentHealth;
+
+        // Yeni episode'un başlangıç mesafesi.
+        previousDistance = GetCurrentDistance();
     }
 
-    private void UpdateRewardBaseline()
+    private void UpdateRewardBaseline(float currentDistance)
     {
         previousPlayerHealth = playerHealth.CurrentHealth;
         previousEnemyHealth = enemyHealth.CurrentHealth;
+
+        previousDistance = currentDistance;
     }
 }
