@@ -369,9 +369,9 @@ MonoBehaviour:
   arenaMusicLoop: {fileID: 8300000, guid: 7c3f5b02e9d44081b26f0d4c8e3159a2, type: 3}
   arenaSceneName: Arena
   musicVolume: 0.65
-  shadowBoltSfx: {fileID: 0}
+  shadowBoltSfx: {fileID: 8300000, guid: 207c13a445bdb934a8d52fcf6c0e80da, type: 3}
   sealTrapSfx: {fileID: 0}
-  shockwaveSfx: {fileID: 0}
+  shockwaveSfx: {fileID: 8300000, guid: 6dcd0fd0272d4054ea1244622105ed30, type: 3}
   hitSfx: {fileID: 0}
 --- !u!82 &393640551
 AudioSource:

@@ -3,7 +3,8 @@
 </p>
 
 **Windy Hills**, Unity 6 (2D URP) ile geliştirilmiş, **Deep Q-Network (Double DQN)** tabanlı öğrenen bir boss'a karşı mücadele edilen 2D aksiyon-platformer oyunudur.
-
+- Oyun itch.io linki: [Windy Hills](https://aerofocus-studio.itch.io/windy-hills)
+- Youtube oynanış videosu: [Gameplay Trailer](https://youtu.be/g2SWjwHM-j0)
 ---
 
 ## Özellikler

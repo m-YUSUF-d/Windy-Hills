@@ -1,4 +1,3 @@
-
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -87,6 +86,28 @@ public class EnemyAttackController : MonoBehaviour
     [SerializeField] private float minArenaY = -5.2f;
     [SerializeField] private float maxArenaY = 5.0f;
 
+    [Header("Audio")]
+    [Tooltip("Boş bırakılırsa aynı objedeki AudioSource kullanılır.")]
+    [SerializeField] private AudioSource audioSource;
+
+    [Header("Audio - Melee Slash")]
+    [SerializeField] private AudioClip meleeSwingSfx;
+    [SerializeField, Range(0f, 1f)] private float meleeSwingVolume = 1f;
+
+    [Header("Audio - Projectile")]
+    [SerializeField] private AudioClip projectileShootSfx;
+    [SerializeField, Range(0f, 1f)] private float projectileShootVolume = 1f;
+
+    [Header("Audio - Ground Slam")]
+    [SerializeField] private AudioClip slamImpactSfx;
+    [SerializeField, Range(0f, 1f)] private float slamImpactVolume = 1f;
+
+    [Header("Audio - Dash Attack")]
+    [SerializeField] private AudioClip dashStartSfx;
+    [SerializeField, Range(0f, 1f)] private float dashStartVolume = 1f;
+    [SerializeField] private AudioClip dashHitSfx;
+    [SerializeField, Range(0f, 1f)] private float dashHitVolume = 1f;
+
     private bool isBusy;
 
     private float nextMeleeTime;
@@ -129,6 +150,9 @@ public class EnemyAttackController : MonoBehaviour
 
         if (movement == null)
             movement = GetComponent<EnemyMovement>();
+
+        if (audioSource == null)
+            audioSource = GetComponent<AudioSource>();
 
         enemySpriteRenderer = GetComponentInChildren<SpriteRenderer>();
         if (enemySpriteRenderer != null)
@@ -173,6 +197,22 @@ public class EnemyAttackController : MonoBehaviour
     }
 
     // =========================================
+    // AUDIO
+    // =========================================
+
+    /// <summary>
+    /// Enemy üzerindeki AudioSource ile tek seferlik ses çalar.
+    /// SuppressVFX açıksa (simülasyon / headless mod) ses de çalınmaz.
+    /// </summary>
+    private void PlaySfx(AudioClip clip, float volume = 1f)
+    {
+        if (SuppressVFX || clip == null || audioSource == null)
+            return;
+
+        audioSource.PlayOneShot(clip, volume);
+    }
+
+    // =========================================
     // 1. MELEE SLASH
     // =========================================
 
@@ -186,6 +226,8 @@ public class EnemyAttackController : MonoBehaviour
         FaceTarget();
 
         yield return new WaitForSeconds(meleeTelegraph);
+
+        PlaySfx(meleeSwingSfx, meleeSwingVolume);
 
         Vector2 center =
             (Vector2)attackOrigin.position +
@@ -259,6 +301,9 @@ public class EnemyAttackController : MonoBehaviour
                     1,
                     playerLayer
                 );
+
+                // Mermi ateşlenme sesi.
+                PlaySfx(projectileShootSfx, projectileShootVolume);
             }
             else
             {
@@ -363,6 +408,9 @@ public class EnemyAttackController : MonoBehaviour
             Vector2 impactPoint = GetGroundPointBelow(rb.position);
             ClearSlamVisuals();
 
+            // Yere çarpma sesi.
+            PlaySfx(slamImpactSfx, slamImpactVolume);
+
             // Visual impact shockwave + debris
             if (!SuppressVFX)
                 GroundSlamVFX.SpawnImpact(impactPoint, slamRadius);
@@ -394,7 +442,6 @@ public class EnemyAttackController : MonoBehaviour
 
         yield return EndAttack();
     }
-
     private bool IsFeetOnGround()
     {
         if (bodyCollider != null)
@@ -534,6 +581,9 @@ public class EnemyAttackController : MonoBehaviour
         rb.gravityScale = 0f;
         bodyCollider.excludeLayers |= playerLayer;
 
+        // Dash başlangıç (whoosh) sesi.
+        PlaySfx(dashStartSfx, dashStartVolume);
+
         float elapsed = 0f;
         bool hasHit = false;
 
@@ -560,7 +610,12 @@ public class EnemyAttackController : MonoBehaviour
                     );
 
                     if (DamageTargets(hits, dashDamage))
+                    {
                         hasHit = true;
+
+                        // Dash oyuncuya isabet etti.
+                        PlaySfx(dashHitSfx, dashHitVolume);
+                    }
                 }
 
                 elapsed += Time.fixedDeltaTime;
