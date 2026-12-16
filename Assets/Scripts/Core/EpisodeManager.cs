@@ -38,6 +38,21 @@ public class EpisodeManager : MonoBehaviour
     private bool isRestarting;
     private bool currentPlatformActive;
 
+    public float RestartDelay => restartDelay;
+
+    public void SetRestartDelay(float delay)
+    {
+        restartDelay = Mathf.Max(0f, delay);
+    }
+
+    public void ForceRestartEpisode()
+    {
+        if (!isRestarting && enabled && gameObject.activeInHierarchy)
+        {
+            StartCoroutine(RestartEpisodeRoutine());
+        }
+    }
+
     private void Awake()
     {
         if (combatManager == null ||

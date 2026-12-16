@@ -26,16 +26,16 @@ public class DQNAgent
     public int MemoryCount => replayBuffer.Count;
 
     public DQNAgent(
-        int stateSize = 10,
+        int stateSize = 16,
         int actionCount = 7,
         int hiddenSize = 64,
-        int memoryCapacity = 10000,
+        int memoryCapacity = 20000,
         int batchSize = 32,
         float learningRate = 0.001f,
         float gamma = 0.99f,
         float initialEpsilon = 1f,
         float minEpsilon = 0.05f,
-        float epsilonDecay = 0.995f,
+        float epsilonDecay = 0.992f,
         int targetUpdateFrequency = 100)
     {
         if (stateSize <= 0 || actionCount <= 0 || hiddenSize <= 0)
@@ -66,25 +66,52 @@ public class DQNAgent
         replayBuffer = new ReplayBuffer(memoryCapacity);
     }
 
-    public int SelectAction(float[] state)
+    public int SelectAction(float[] state, bool[] validActions = null, bool greedyOnly = false)
     {
         if (state == null || state.Length != stateSize)
             return -1;
 
-        if (UnityEngine.Random.value < epsilon)
-            return UnityEngine.Random.Range(0, actionCount);
+        bool hasMask = validActions != null && validActions.Length == actionCount;
+
+        if (!greedyOnly && UnityEngine.Random.value < epsilon)
+        {
+            if (!hasMask)
+                return UnityEngine.Random.Range(0, actionCount);
+
+            int validCount = 0;
+            for (int i = 0; i < actionCount; i++)
+                if (validActions[i]) validCount++;
+
+            if (validCount == 0)
+                return UnityEngine.Random.Range(0, actionCount);
+
+            int pick = UnityEngine.Random.Range(0, validCount);
+            for (int i = 0; i < actionCount; i++)
+            {
+                if (!validActions[i]) continue;
+                if (pick == 0) return i;
+                pick--;
+            }
+        }
 
         float[] qValues = policyNetwork.Predict(state);
 
-        int bestAction = 0;
+        int bestAction = -1;
+        float bestQ = float.NegativeInfinity;
 
-        for (int i = 1; i < qValues.Length; i++)
+        for (int i = 0; i < qValues.Length; i++)
         {
-            if (qValues[i] > qValues[bestAction])
+            if (hasMask && !validActions[i])
+                continue;
+
+            if (qValues[i] > bestQ)
+            {
+                bestQ = qValues[i];
                 bestAction = i;
+            }
         }
 
-        return bestAction;
+        return bestAction >= 0 ? bestAction : 0;
     }
 
     public void StoreExperience(
@@ -121,6 +148,9 @@ public class DQNAgent
         if (batch.Count == 0)
             return false;
 
+        // Scale step size gently by batch size for stable mini-batch updates
+        float scaledLr = learningRate / Mathf.Sqrt(batch.Count);
+
         foreach (Experience experience in batch)
         {
             float[] currentQ =
@@ -132,15 +162,21 @@ public class DQNAgent
 
             if (!experience.Done)
             {
-                float[] nextQ =
+                // Double DQN: choose best next action with policyNetwork, evaluate with targetNetwork
+                float[] nextPolicyQ =
+                    policyNetwork.Predict(experience.NextState);
+
+                int bestNextAction = 0;
+                for (int i = 1; i < nextPolicyQ.Length; i++)
+                {
+                    if (nextPolicyQ[i] > nextPolicyQ[bestNextAction])
+                        bestNextAction = i;
+                }
+
+                float[] nextTargetQ =
                     targetNetwork.Predict(experience.NextState);
 
-                float maxNextQ = nextQ[0];
-
-                for (int i = 1; i < nextQ.Length; i++)
-                    maxNextQ = Mathf.Max(maxNextQ, nextQ[i]);
-
-                targetValue += gamma * maxNextQ;
+                targetValue += gamma * nextTargetQ[bestNextAction];
             }
 
             targetQ[experience.Action] = targetValue;
@@ -148,7 +184,7 @@ public class DQNAgent
             policyNetwork.Train(
                 experience.State,
                 targetQ,
-                learningRate
+                scaledLr
             );
         }
 
@@ -157,12 +193,16 @@ public class DQNAgent
         if (trainingSteps % targetUpdateFrequency == 0)
             targetNetwork.CopyFrom(policyNetwork);
 
+        return true;
+    }
+
+    // Called once per completed episode (not per training step!)
+    public void DecayEpsilon()
+    {
         epsilon = Mathf.Max(
             minEpsilon,
             epsilon * epsilonDecay
         );
-
-        return true;
     }
 
     public float[] ExportPolicyParameters()
@@ -181,6 +221,6 @@ public class DQNAgent
 
     public void SetEpsilon(float value)
     {
-        epsilon = Mathf.Clamp(value, minEpsilon, 1f);
+        epsilon = Mathf.Clamp(value, 0f, 1f);
     }
 }

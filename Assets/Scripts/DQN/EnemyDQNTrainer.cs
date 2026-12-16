@@ -2,27 +2,39 @@ using System;
 using System.Collections;
 using System.IO;
 using UnityEngine;
+using WindyHills.Systems;
 
 public class EnemyDQNTrainer : MonoBehaviour
 {
     private int episodeCount;
+    private int episodesSinceLastSave;
 
     [Header("References")]
     [SerializeField] private EnemyAIEnvironment environment;
 
+    [Header("Mode & Performance")]
+    [SerializeField] private bool isTrainingMode = true;
+    [SerializeField] private bool verboseLogs = false;
+    [SerializeField, Min(1)] private int saveEveryNEpisodes = 25;
+
     [Header("Decision Settings")]
-    [SerializeField, Min(0.1f)]
-    private float decisionInterval = 0.5f;
+    [SerializeField, Min(0.05f)]
+    private float decisionInterval = 0.25f;
 
     [Header("Training Settings")]
     [SerializeField, Min(1)]
     private int trainStepsPerDecision = 1;
 
     [SerializeField, Min(1)]
+    private int trainEveryNExperiences = 4;
+
+    private int experiencesSinceLastTrain;
+
+    [SerializeField, Min(1)]
     private int batchSize = 32;
 
     [SerializeField, Min(1)]
-    private int memoryCapacity = 10000;
+    private int memoryCapacity = 20000;
 
     [SerializeField, Min(1)]
     private int hiddenSize = 64;
@@ -33,7 +45,7 @@ public class EnemyDQNTrainer : MonoBehaviour
     [SerializeField, Range(0f, 1f)]
     private float gamma = 0.99f;
 
-    [Header("Exploration")]
+    [Header("Exploration (Decayed Per Episode)")]
     [SerializeField, Range(0f, 1f)]
     private float initialEpsilon = 1f;
 
@@ -41,7 +53,7 @@ public class EnemyDQNTrainer : MonoBehaviour
     private float minEpsilon = 0.05f;
 
     [SerializeField, Range(0.0001f, 1f)]
-    private float epsilonDecay = 0.995f;
+    private float epsilonDecay = 0.992f;
 
     [Header("Target Network")]
     [SerializeField, Min(1)]
@@ -55,19 +67,23 @@ public class EnemyDQNTrainer : MonoBehaviour
     private float decisionTimer;
     private float episodeReward;
 
-    private int completedEpisodes;
-    private int enemyWins;
-    private int enemyLosses;
     private bool hasPendingAction;
     private bool episodeFinished;
     private bool initialized;
 
+    public bool IsReady => initialized && agent != null;
+    public bool IsTrainingMode => isTrainingMode;
+    public float DecisionInterval => decisionInterval;
+    public float CurrentEpsilon => agent != null ? agent.Epsilon : 0f;
+    public int MemoryCount => agent != null ? agent.MemoryCount : 0;
+    public int TotalEpisodes => episodeCount;
+
     private string ModelDirectory =>
-    Path.Combine(
-        Directory.GetParent(Application.dataPath).FullName,
-        "TrainingData",
-        "Models"
-    );
+        Path.Combine(
+            Directory.GetParent(Application.dataPath).FullName,
+            "TrainingData",
+            "Models"
+        );
 
     private string ModelPath =>
         Path.Combine(ModelDirectory, "EnemyDQNModel.json");
@@ -100,6 +116,8 @@ public class EnemyDQNTrainer : MonoBehaviour
             yield break;
         }
 
+        ApplySessionMode();
+
         int stateSize = EnemyAIState.ObservationSize;
         int actionCount = Enum.GetValues(
             typeof(EnemyAIAction)
@@ -113,24 +131,58 @@ public class EnemyDQNTrainer : MonoBehaviour
             batchSize: batchSize,
             learningRate: learningRate,
             gamma: gamma,
-            initialEpsilon: initialEpsilon,
-            minEpsilon: minEpsilon,
+            initialEpsilon: isTrainingMode ? initialEpsilon : 0f,
+            minEpsilon: isTrainingMode ? minEpsilon : 0f,
             epsilonDecay: epsilonDecay,
             targetUpdateFrequency: targetUpdateFrequency
         );
 
         episodeCount = TrainingLogger.GetLastEpisodeNumber();
-        LoadModel();
+
+        if (GameSessionConfig.SelectedMode != AITrainingMode.Untrained)
+        {
+            LoadModel();
+        }
+
+        if (!isTrainingMode)
+        {
+            agent.SetEpsilon(0f);
+        }
+
         environment.ResetRewardTracking();
 
         initialized = true;
 
         BeginEpisode();
 
-        Debug.Log("Enemy DQN training started.");
+        Debug.Log(
+            $"Enemy DQN started. Mode: {GameSessionConfig.SelectedMode} | " +
+            $"Training: {isTrainingMode} | StateSize: {stateSize} | Epsilon: {agent.Epsilon:F3}"
+        );
     }
 
-    private void Update()
+    private void ApplySessionMode()
+    {
+        switch (GameSessionConfig.SelectedMode)
+        {
+            case AITrainingMode.Pretrained:
+                isTrainingMode = false;
+                verboseLogs = false;
+                break;
+
+            case AITrainingMode.FastParallelTraining:
+                isTrainingMode = true;
+                verboseLogs = false;
+                break;
+
+            case AITrainingMode.Untrained:
+            default:
+                isTrainingMode = true;
+                break;
+        }
+    }
+
+    private void FixedUpdate()
     {
         if (!initialized || episodeFinished)
             return;
@@ -145,12 +197,12 @@ public class EnemyDQNTrainer : MonoBehaviour
         if (environment.IsAttackBusy)
             return;
 
-        decisionTimer += Time.deltaTime;
+        decisionTimer += Time.fixedDeltaTime;
 
         if (decisionTimer < decisionInterval)
             return;
 
-        decisionTimer = 0f;
+        decisionTimer -= decisionInterval;
 
         AdvanceDecision();
     }
@@ -180,10 +232,9 @@ public class EnemyDQNTrainer : MonoBehaviour
             return;
         }
 
-        if (hasPendingAction)
+        if (hasPendingAction && isTrainingMode)
         {
             float reward = environment.CollectReward();
-
             episodeReward += reward;
 
             agent.StoreExperience(
@@ -200,13 +251,13 @@ public class EnemyDQNTrainer : MonoBehaviour
         ChooseAndExecute(nextState);
     }
 
-
     private void ChooseAndExecute(float[] state)
     {
         if (state == null)
             return;
 
-        int action = agent.SelectAction(state);
+        bool[] validActions = environment.GetValidActions();
+        int action = agent.SelectAction(state, validActions, greedyOnly: !isTrainingMode);
 
         if (action < 0)
             return;
@@ -217,19 +268,24 @@ public class EnemyDQNTrainer : MonoBehaviour
 
         EnemyAIAction selectedAction = (EnemyAIAction)action;
 
-        Debug.Log(
-            $"[DQN] Episode: {episodeCount} | " +
-            $"Action ID: {action} | " +
-            $"Action: {selectedAction} | " +
-            $"Epsilon: {agent.Epsilon:F3} | " +
-            $"Memory: {agent.MemoryCount}"
-        );
+        if (verboseLogs)
+        {
+            Debug.Log(
+                $"[DQN] Episode: {episodeCount} | " +
+                $"Action: {selectedAction} | " +
+                $"Epsilon: {agent.Epsilon:F3} | " +
+                $"Memory: {agent.MemoryCount}"
+            );
+        }
 
         environment.ExecuteAction(selectedAction);
     }
 
     private void TrainAvailable()
     {
+        if (!isTrainingMode)
+            return;
+
         for (int i = 0; i < trainStepsPerDecision; i++)
         {
             if (!agent.TrainStep())
@@ -242,42 +298,150 @@ public class EnemyDQNTrainer : MonoBehaviour
         if (episodeFinished)
             return;
 
-        float finalReward = environment.CollectReward();
-        episodeReward += finalReward;
-
-        if (hasPendingAction)
+        if (isTrainingMode)
         {
-            agent.StoreExperience(
-                previousState,
-                previousAction,
-                finalReward,
-                null,
-                true
+            float finalReward = environment.CollectReward();
+            episodeReward += finalReward;
+
+            if (hasPendingAction)
+            {
+                agent.StoreExperience(
+                    previousState,
+                    previousAction,
+                    finalReward,
+                    null,
+                    true
+                );
+
+                TrainAvailable();
+            }
+
+            agent.DecayEpsilon();
+
+            TrainingLogger.LogEpisode(
+                episodeCount,
+                episodeReward,
+                agent.Epsilon,
+                agent.MemoryCount
             );
 
-            TrainAvailable();
+            episodesSinceLastSave++;
+            if (episodesSinceLastSave >= saveEveryNEpisodes)
+            {
+                episodesSinceLastSave = 0;
+                SaveModel();
+            }
         }
 
         hasPendingAction = false;
         episodeFinished = true;
 
+        if (verboseLogs)
+        {
+            Debug.Log(
+                $"Episode: {episodeCount} | " +
+                $"Reward: {episodeReward:F2} | " +
+                $"Memory: {agent.MemoryCount} | " +
+                $"Epsilon: {agent.Epsilon:F3}"
+            );
+        }
+    }
+
+    // =========================================
+    // SHARED AGENT API FOR PARALLEL ARENAS
+    // =========================================
+
+    public int SelectActionForWorker(float[] state, bool[] validActions)
+    {
+        if (!IsReady || state == null)
+            return -1;
+
+        return agent.SelectAction(state, validActions, greedyOnly: !isTrainingMode);
+    }
+
+    public void StoreAndTrainFromWorker(
+        float[] state,
+        int action,
+        float reward,
+        float[] nextState,
+        bool done)
+    {
+        if (!IsReady || !isTrainingMode)
+            return;
+
+        agent.StoreExperience(state, action, reward, nextState, done);
+        experiencesSinceLastTrain++;
+
+        if (experiencesSinceLastTrain >= trainEveryNExperiences)
+        {
+            experiencesSinceLastTrain = 0;
+            TrainAvailable();
+        }
+    }
+
+    public void NotifyWorkerEpisodeFinished(float totalReward)
+    {
+        if (!IsReady || !isTrainingMode)
+            return;
+
+        episodeCount++;
+        agent.DecayEpsilon();
+
         TrainingLogger.LogEpisode(
             episodeCount,
-            episodeReward,
+            totalReward,
             agent.Epsilon,
             agent.MemoryCount
         );
 
-        SaveModel();
-
-        Debug.Log(
-            $"Episode: {episodeCount} | " +
-            $"Reward: {episodeReward:F2} | " +
-            $"Memory: {agent.MemoryCount} | " +
-            $"Epsilon: {agent.Epsilon:F3}"
-        );
+        episodesSinceLastSave++;
+        if (episodesSinceLastSave >= saveEveryNEpisodes)
+        {
+            episodesSinceLastSave = 0;
+            SaveModel();
+        }
     }
+
+    public void SetVerboseLogs(bool enabled)
+    {
+        verboseLogs = enabled;
+    }
+
     [ContextMenu("Save DQN Model")]
+    public void SaveModelNow()
+    {
+        SaveModel();
+    }
+
+    public void ResetModelAndEpsilon()
+    {
+        int stateSize = EnemyAIState.ObservationSize;
+        int actionCount = Enum.GetValues(typeof(EnemyAIAction)).Length;
+
+        agent = new DQNAgent(
+            stateSize: stateSize,
+            actionCount: actionCount,
+            hiddenSize: hiddenSize,
+            memoryCapacity: memoryCapacity,
+            batchSize: batchSize,
+            learningRate: learningRate,
+            gamma: gamma,
+            initialEpsilon: initialEpsilon,
+            minEpsilon: minEpsilon,
+            epsilonDecay: epsilonDecay,
+            targetUpdateFrequency: targetUpdateFrequency
+        );
+
+        experiencesSinceLastTrain = 0;
+        hasPendingAction = false;
+        previousState = null;
+        decisionTimer = 0f;
+
+        if (File.Exists(ModelPath))
+            File.Delete(ModelPath);
+
+        Debug.Log("[DQN] Model and ReplayBuffer reset! Epsilon restored to 1.0.");
+    }
 
     public void CompleteCurrentEpisode()
     {
@@ -287,7 +451,6 @@ public class EnemyDQNTrainer : MonoBehaviour
         if (episodeFinished)
             return;
 
-        // Ölümden kaynaklanan son ödülü ve terminal deneyimi kaydet.
         FinishEpisode();
     }
 
@@ -305,7 +468,6 @@ public class EnemyDQNTrainer : MonoBehaviour
             return;
         }
 
-        // Önceki episode'a ait geçici verileri temizle.
         episodeFinished = false;
         hasPendingAction = false;
 
@@ -314,22 +476,14 @@ public class EnemyDQNTrainer : MonoBehaviour
 
         decisionTimer = 0f;
 
-        // Yeni karakter sağlık değerlerinden ödül takibini başlat.
         environment.ResetRewardTracking();
 
-        // Agent yeniden oluşturulmaz.
-        // Replay Buffer, epsilon ve öğrenilmiş ağırlıklar korunur.
         BeginEpisode();
-
-        Debug.Log(
-            $"DQN: Episode {episodeCount} started. " +
-            $"Memory: {agent.MemoryCount} | " +
-            $"Epsilon: {agent.Epsilon:F3}"
-        );
     }
+
     private void SaveModel()
     {
-        if (agent == null)
+        if (agent == null || !isTrainingMode)
             return;
 
         try
@@ -347,13 +501,12 @@ public class EnemyDQNTrainer : MonoBehaviour
                 parameters = agent.ExportPolicyParameters()
             };
 
-            string json = JsonUtility.ToJson(data, true);
+            string json = JsonUtility.ToJson(data, false);
             Directory.CreateDirectory(ModelDirectory);
             File.WriteAllText(ModelPath, json);
 
-            Debug.Log(
-                "DQN model saved: " + ModelPath
-            );
+            if (verboseLogs)
+                Debug.Log("DQN model saved: " + ModelPath);
         }
         catch (Exception exception)
         {
@@ -387,7 +540,8 @@ public class EnemyDQNTrainer : MonoBehaviour
                 data.hiddenSize != hiddenSize)
             {
                 Debug.LogWarning(
-                    "Saved model architecture differs. Starting fresh."
+                    "Saved model architecture differs (expected stateSize " +
+                    EnemyAIState.ObservationSize + "). Starting fresh."
                 );
 
                 return;
@@ -395,7 +549,8 @@ public class EnemyDQNTrainer : MonoBehaviour
 
             if (agent.ImportPolicyParameters(data.parameters))
             {
-                agent.SetEpsilon(data.epsilon);
+                if (isTrainingMode)
+                    agent.SetEpsilon(data.epsilon);
 
                 Debug.Log("Saved DQN model loaded.");
             }
@@ -417,6 +572,7 @@ public class EnemyDQNTrainer : MonoBehaviour
 
     private void OnApplicationQuit()
     {
-        SaveModel();
+        if (isTrainingMode)
+            SaveModel();
     }
 }

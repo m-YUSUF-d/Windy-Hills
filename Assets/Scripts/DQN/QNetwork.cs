@@ -9,6 +9,8 @@ public class QNetwork
     private readonly float[][][] weights;
     private readonly float[][] biases;
 
+    private const float GradientClip = 1f;
+
     public QNetwork(int inputSize, int hiddenSize, int outputSize)
     {
         layers = new int[]
@@ -122,7 +124,7 @@ public class QNetwork
             }
         }
 
-        // Backward pass
+        // Backward pass with Huber-style error clipping
         float[][] deltas = new float[layerCount][];
 
         for (int l = layerCount - 1; l >= 0; l--)
@@ -135,8 +137,8 @@ public class QNetwork
 
                 if (l == layerCount - 1)
                 {
-                    gradient =
-                        activations[l + 1][j] - targetValues[j];
+                    float error = activations[l + 1][j] - targetValues[j];
+                    gradient = Mathf.Clamp(error, -GradientClip, GradientClip);
                 }
                 else
                 {
@@ -150,6 +152,8 @@ public class QNetwork
 
                     if (preActivations[l][j] <= 0f)
                         gradient = 0f;
+                    else
+                        gradient = Mathf.Clamp(gradient, -GradientClip, GradientClip);
                 }
 
                 deltas[l][j] = gradient;
@@ -161,14 +165,16 @@ public class QNetwork
         {
             for (int j = 0; j < layers[l + 1]; j++)
             {
-                biases[l][j] -= learningRate * deltas[l][j];
+                float delta = deltas[l][j];
+                if (Mathf.Abs(delta) < 1e-8f)
+                    continue;
+
+                biases[l][j] -= learningRate * delta;
 
                 for (int i = 0; i < layers[l]; i++)
                 {
-                    weights[l][j][i] -=
-                        learningRate *
-                        deltas[l][j] *
-                        activations[l][i];
+                    float grad = Mathf.Clamp(delta * activations[l][i], -GradientClip, GradientClip);
+                    weights[l][j][i] -= learningRate * grad;
                 }
             }
         }
@@ -204,6 +210,7 @@ public class QNetwork
             );
         }
     }
+
     public float[] ExportParameters()
     {
         int parameterCount = 0;

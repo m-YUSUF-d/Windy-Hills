@@ -28,8 +28,37 @@ public class EnemyAIEnvironment : MonoBehaviour
 
     private Rigidbody2D playerRb;
     private Rigidbody2D enemyRb;
+    private PlayerCombat playerCombat;
 
     private EnemyAIAction currentAction;
+
+    public float ArenaCenterX { get; set; }
+
+    public void ConfigureReferences(Transform targetPlayer, float arenaCenterX)
+    {
+        player = targetPlayer;
+        ArenaCenterX = arenaCenterX;
+
+        if (player != null)
+        {
+            playerController = player.GetComponent<PlayerController>();
+            playerHealth = player.GetComponent<PlayerHealth>();
+            playerCombat = player.GetComponent<PlayerCombat>();
+            playerRb = player.GetComponent<Rigidbody2D>();
+        }
+
+        if (enemySensor == null)
+            enemySensor = GetComponent<EnemySensor>();
+
+        if (enemySensor != null)
+            enemySensor.SetTarget(targetPlayer);
+
+        if (enemyAttack == null)
+            enemyAttack = GetComponent<EnemyAttackController>();
+
+        if (enemyAttack != null)
+            enemyAttack.ArenaCenterX = arenaCenterX;
+    }
 
     private int previousPlayerHealth;
     private int previousEnemyHealth;
@@ -82,7 +111,10 @@ public class EnemyAIEnvironment : MonoBehaviour
             enemyAttack = GetComponent<EnemyAttackController>();
 
         if (playerController != null)
+        {
             playerRb = playerController.GetComponent<Rigidbody2D>();
+            playerCombat = playerController.GetComponent<PlayerCombat>();
+        }
 
         if (enemyController != null)
             enemyRb = enemyController.GetComponent<Rigidbody2D>();
@@ -175,8 +207,24 @@ public class EnemyAIEnvironment : MonoBehaviour
             Mathf.Max(0.01f, maxPlayerSpeed),
             Mathf.Max(0.01f, maxJumpSpeed),
             playerController.IsGrounded,
-            enemyMovement.FacingDirection
+            enemyMovement.FacingDirection,
+            enemyAttack != null && enemyAttack.IsProjectileReady,
+            enemyAttack != null && enemyAttack.IsSlamReady,
+            enemyAttack != null && enemyAttack.IsDashReady,
+            playerCombat != null && playerCombat.IsAttacking,
+            ArenaCenterX
         );
+    }
+
+    public bool[] GetValidActions()
+    {
+        int count = System.Enum.GetValues(typeof(EnemyAIAction)).Length;
+        bool[] mask = new bool[count];
+        for (int i = 0; i < count; i++)
+        {
+            mask[i] = enemyAttack == null || enemyAttack.IsActionAvailable((EnemyAIAction)i);
+        }
+        return mask;
     }
 
     // =========================================
@@ -199,10 +247,6 @@ public class EnemyAIEnvironment : MonoBehaviour
             case EnemyAIAction.Approach:
             case EnemyAIAction.Retreat:
             case EnemyAIAction.MaintainDistance:
-                break;
-
-            case EnemyAIAction.MeleeSlash:
-                enemyAttack.TryMeleeSlash();
                 break;
 
             case EnemyAIAction.Projectile:

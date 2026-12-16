@@ -8,6 +8,30 @@ using UnityEngine.Serialization;
 public class EnemyAttackController : MonoBehaviour
 {
     public bool IsBusy => isBusy;
+    public bool IsProjectileReady => projectilePrefab != null && Time.time >= nextProjectileTime;
+    public bool IsSlamReady => Time.time >= nextSlamTime;
+    public bool IsDashReady => Time.time >= nextDashTime;
+
+    public bool SuppressVFX { get; set; }
+    public float ArenaCenterX { get; set; }
+
+    public bool IsActionAvailable(EnemyAIAction action)
+    {
+        switch (action)
+        {
+            case EnemyAIAction.Projectile: return IsProjectileReady;
+            case EnemyAIAction.GroundSlam: return IsSlamReady;
+            case EnemyAIAction.DashAttack: return IsDashReady;
+            default: return true;
+        }
+    }
+
+    public void ResetCooldowns()
+    {
+        nextProjectileTime = 0f;
+        nextSlamTime = 0f;
+        nextDashTime = 0f;
+    }
 
     [Header("References")]
     [FormerlySerializedAs("bossController")]
@@ -55,6 +79,13 @@ public class EnemyAttackController : MonoBehaviour
     [SerializeField] private float dashCooldown = 3f;
     [SerializeField] private float dashTelegraph = 0.3f;
     [SerializeField] private float dashHitRadius = 0.6f;
+    [SerializeField] private float dashWallStopPadding = 0.12f;
+
+    [Header("Arena Safety Bounds")]
+    [SerializeField] private float minArenaX = -9.8f;
+    [SerializeField] private float maxArenaX = 9.8f;
+    [SerializeField] private float minArenaY = -5.2f;
+    [SerializeField] private float maxArenaY = 5.0f;
 
     private bool isBusy;
 
@@ -70,7 +101,14 @@ public class EnemyAttackController : MonoBehaviour
     private bool dashCancelled;
 
     private float dashOriginalGravityScale;
-    private bool dashOriginalIsTrigger;
+    private LayerMask dashOriginalExcludeLayers;
+
+    // Ground Slam & Dash visual telegraphs.
+    private GameObject activeSlamTelegraph;
+    private DashTelegraphVFX activeDashTelegraph;
+    private SpriteRenderer enemySpriteRenderer;
+    private Color originalSpriteColor = Color.white;
+    private bool hasSavedSpriteColor;
 
     private void Awake()
     {
@@ -91,11 +129,47 @@ public class EnemyAttackController : MonoBehaviour
 
         if (movement == null)
             movement = GetComponent<EnemyMovement>();
+
+        enemySpriteRenderer = GetComponentInChildren<SpriteRenderer>();
+        if (enemySpriteRenderer != null)
+        {
+            originalSpriteColor = enemySpriteRenderer.color;
+            hasSavedSpriteColor = true;
+        }
     }
 
     private void OnDisable()
     {
         CancelCurrentAttack();
+    }
+
+    private void FixedUpdate()
+    {
+        EnforceArenaBounds();
+    }
+
+    private void EnforceArenaBounds()
+    {
+        if (rb == null)
+            return;
+
+        float minX = ArenaCenterX + minArenaX;
+        float maxX = ArenaCenterX + maxArenaX;
+
+        Vector2 pos = rb.position;
+        bool outOfBounds = pos.x < minX - 0.5f ||
+                           pos.x > maxX + 0.5f ||
+                           pos.y < minArenaY - 0.8f ||
+                           pos.y > maxArenaY + 0.8f;
+
+        if (!outOfBounds)
+            return;
+
+        pos.x = Mathf.Clamp(pos.x, minX, maxX);
+        pos.y = Mathf.Clamp(pos.y, minArenaY + 0.7f, maxArenaY);
+
+        rb.position = pos;
+        rb.linearVelocity = Vector2.zero;
     }
 
     // =========================================
@@ -104,12 +178,7 @@ public class EnemyAttackController : MonoBehaviour
 
     public void TryMeleeSlash()
     {
-        if (!CanAttack() || Time.time < nextMeleeTime)
-            return;
-
-        nextMeleeTime = Time.time + meleeCooldown;
-
-        StartAttack(MeleeSlashRoutine());
+        // Melee attack disabled for boss.
     }
 
     private IEnumerator MeleeSlashRoutine()
@@ -151,11 +220,21 @@ public class EnemyAttackController : MonoBehaviour
         StartAttack(ProjectileRoutine());
     }
 
+    private IEnumerator WaitSimSeconds(float duration)
+    {
+        float t = 0f;
+        while (t < duration)
+        {
+            yield return new WaitForFixedUpdate();
+            t += Time.fixedDeltaTime;
+        }
+    }
+
     private IEnumerator ProjectileRoutine()
     {
         FaceTarget();
 
-        yield return new WaitForSeconds(projectileTelegraph);
+        yield return WaitSimSeconds(projectileTelegraph);
 
         if (sensor.Target != null)
         {
@@ -212,63 +291,166 @@ public class EnemyAttackController : MonoBehaviour
     {
         FaceTarget();
 
-        yield return new WaitForSeconds(slamTelegraph);
+        Vector2 telegraphGround = GetGroundPointBelow(rb.position);
+        if (!SuppressVFX)
+            activeSlamTelegraph = GroundSlamVFX.CreateTelegraph(telegraphGround, slamRadius);
 
-        rb.linearVelocity = new Vector2(
-            rb.linearVelocity.x,
-            slamJumpForce
-        );
-
-        // Enemy yükselirken bekle.
-        while (rb.linearVelocity.y > 0.1f)
-            yield return new WaitForFixedUpdate();
-
-        // Aşağı doğru güçlü şekilde düş.
-        rb.linearVelocity = new Vector2(
-            0f,
-            -slamFallSpeed
-        );
-
-        // Zemine temas edene kadar bekle.
-        float elapsed = 0f;
-        bool grounded = false;
-
-        while (elapsed < 3f)
+        try
         {
-            grounded = Physics2D.Raycast(
-                transform.position,
-                Vector2.down,
-                groundCheckDistance,
-                groundLayer
+            // Telegraph: pulse warning color on boss & ground zone
+            float telegraphElapsed = 0f;
+            while (telegraphElapsed < slamTelegraph)
+            {
+                if (!SuppressVFX && enemySpriteRenderer != null)
+                {
+                    float pulse = Mathf.PingPong(telegraphElapsed * 10f, 1f);
+                    enemySpriteRenderer.color = Color.Lerp(originalSpriteColor, new Color(1f, 0.75f, 0.15f, 1f), pulse);
+                }
+
+                UpdateSlamTelegraphPosition();
+                telegraphElapsed += Time.fixedDeltaTime;
+                yield return new WaitForFixedUpdate();
+            }
+
+            if (enemySpriteRenderer != null && hasSavedSpriteColor)
+                enemySpriteRenderer.color = new Color(1f, 0.45f, 0.1f, 1f);
+
+            // Launch upward
+            rb.linearVelocity = new Vector2(
+                0f,
+                slamJumpForce
             );
 
-            if (grounded)
-                break;
-
             yield return new WaitForFixedUpdate();
 
-            elapsed += Time.fixedDeltaTime;
-        }
+            // Wait until apex
+            float riseElapsed = 0f;
+            while (rb.linearVelocity.y > 0.1f && riseElapsed < 1.5f)
+            {
+                UpdateSlamTelegraphPosition();
+                riseElapsed += Time.fixedDeltaTime;
+                yield return new WaitForFixedUpdate();
+            }
 
-        if (!grounded)
-        {
+            // Slam straight down
+            float fallElapsed = 0f;
+            bool landed = false;
+
+            while (fallElapsed < 3f)
+            {
+                rb.linearVelocity = new Vector2(0f, -slamFallSpeed);
+                UpdateSlamTelegraphPosition();
+
+                if (IsFeetOnGround())
+                {
+                    landed = true;
+                    break;
+                }
+
+                yield return new WaitForFixedUpdate();
+                fallElapsed += Time.fixedDeltaTime;
+            }
+
             rb.linearVelocity = Vector2.zero;
 
-            yield return EndAttack();
-            yield break;
+            if (!landed)
+            {
+                ClearSlamVisuals();
+                yield return EndAttack();
+                yield break;
+            }
+
+            Vector2 impactPoint = GetGroundPointBelow(rb.position);
+            ClearSlamVisuals();
+
+            // Visual impact shockwave + debris
+            if (!SuppressVFX)
+                GroundSlamVFX.SpawnImpact(impactPoint, slamRadius);
+
+            // Damage check across the visible shockwave zone (circle + low ground wave box)
+            Collider2D[] circleHits = Physics2D.OverlapCircleAll(
+                impactPoint,
+                slamRadius,
+                playerLayer
+            );
+
+            Collider2D[] waveHits = Physics2D.OverlapBoxAll(
+                impactPoint + Vector2.up * 0.65f,
+                new Vector2(slamRadius * 2f, 1.4f),
+                0f,
+                playerLayer
+            );
+
+            List<Collider2D> combinedHits = new List<Collider2D>(circleHits.Length + waveHits.Length);
+            combinedHits.AddRange(circleHits);
+            combinedHits.AddRange(waveHits);
+
+            DamageTargets(combinedHits.ToArray(), slamDamage, impactPoint);
+        }
+        finally
+        {
+            ClearSlamVisuals();
         }
 
-        rb.linearVelocity = Vector2.zero;
+        yield return EndAttack();
+    }
 
-        Collider2D[] hits = Physics2D.OverlapCircleAll(
+    private bool IsFeetOnGround()
+    {
+        if (bodyCollider != null)
+        {
+            Bounds b = bodyCollider.bounds;
+            Vector2 footCenter = new Vector2(b.center.x, b.min.y - 0.04f);
+            Vector2 footSize = new Vector2(Mathf.Max(0.2f, b.size.x - 0.1f), 0.14f);
+            return Physics2D.OverlapBox(footCenter, footSize, 0f, groundLayer) != null;
+        }
+
+        return Physics2D.Raycast(
             transform.position,
-            slamRadius,
-            playerLayer
+            Vector2.down,
+            groundCheckDistance,
+            groundLayer
+        );
+    }
+
+    private Vector2 GetGroundPointBelow(Vector2 origin)
+    {
+        float startY = bodyCollider != null ? bodyCollider.bounds.center.y : origin.y;
+        RaycastHit2D hit = Physics2D.Raycast(
+            new Vector2(origin.x, startY),
+            Vector2.down,
+            12f,
+            groundLayer
         );
 
-        DamageTargets(hits, slamDamage);
+        if (hit.collider != null)
+            return hit.point;
 
-        yield return EndAttack();
+        float fallbackY = bodyCollider != null ? bodyCollider.bounds.min.y : origin.y - 0.65f;
+        return new Vector2(origin.x, fallbackY);
+    }
+
+    private void UpdateSlamTelegraphPosition()
+    {
+        if (activeSlamTelegraph == null || rb == null)
+            return;
+
+        Vector2 groundPoint = GetGroundPointBelow(rb.position);
+        activeSlamTelegraph.transform.position = new Vector3(groundPoint.x, groundPoint.y + 0.06f, 0f);
+    }
+
+    private void ClearSlamVisuals()
+    {
+        if (activeSlamTelegraph != null)
+        {
+            Destroy(activeSlamTelegraph);
+            activeSlamTelegraph = null;
+        }
+
+        if (enemySpriteRenderer != null && hasSavedSpriteColor)
+        {
+            enemySpriteRenderer.color = originalSpriteColor;
+        }
     }
 
     // =========================================
@@ -289,8 +471,6 @@ public class EnemyAttackController : MonoBehaviour
     {
         FaceTarget();
 
-        yield return new WaitForSeconds(dashTelegraph);
-
         Transform target = sensor.Target;
 
         if (target == null)
@@ -299,7 +479,7 @@ public class EnemyAttackController : MonoBehaviour
             yield break;
         }
 
-        // Player yönünü hesapla.
+        // Player yönünü telegraph başında kilitle ki oyuncu dash yönünü görüp kaçabilsin.
         Vector2 dashDirection =
             ((Vector2)target.position - rb.position).normalized;
 
@@ -309,16 +489,50 @@ public class EnemyAttackController : MonoBehaviour
                 Vector2.right * movement.FacingDirection;
         }
 
+        float maxDashLength = dashSpeed * dashDuration;
+        float previewLength = GetDashPreviewLength(rb.position, dashDirection, maxDashLength);
+        if (!SuppressVFX)
+            activeDashTelegraph = DashTelegraphVFX.Create(rb.position, dashDirection, previewLength);
+
+        try
+        {
+            float telegraphElapsed = 0f;
+            while (telegraphElapsed < dashTelegraph && !dashCancelled)
+            {
+                float progress = dashTelegraph > 0.001f ? telegraphElapsed / dashTelegraph : 1f;
+                previewLength = GetDashPreviewLength(rb.position, dashDirection, maxDashLength);
+
+                if (activeDashTelegraph != null)
+                    activeDashTelegraph.UpdatePose(rb.position, dashDirection, previewLength, progress);
+
+                if (!SuppressVFX && enemySpriteRenderer != null && hasSavedSpriteColor)
+                {
+                    float pulse = Mathf.PingPong(telegraphElapsed * 12f, 1f);
+                    enemySpriteRenderer.color = Color.Lerp(originalSpriteColor, new Color(1f, 0.7f, 0.15f, 1f), pulse);
+                }
+
+                telegraphElapsed += Time.fixedDeltaTime;
+                yield return new WaitForFixedUpdate();
+            }
+        }
+        finally
+        {
+            ClearDashVisuals();
+        }
+
+        if (dashCancelled)
+            yield break;
+
         // Mevcut fizik ayarlarını sakla.
         dashOriginalGravityScale = rb.gravityScale;
-        dashOriginalIsTrigger = bodyCollider.isTrigger;
+        dashOriginalExcludeLayers = bodyCollider.excludeLayers;
 
         dashActive = true;
         dashCancelled = false;
 
-        // Dash sırasında fizik ayarlarını değiştir.
+        // Dash sırasında sadece Player çarpışmasını yoksay; zemin ve duvarlarla çarpışma aktif kalsın.
         rb.gravityScale = 0f;
-        bodyCollider.isTrigger = true;
+        bodyCollider.excludeLayers |= playerLayer;
 
         float elapsed = 0f;
         bool hasHit = false;
@@ -327,6 +541,13 @@ public class EnemyAttackController : MonoBehaviour
         {
             while (elapsed < dashDuration && !dashCancelled)
             {
+                // Duvar, zemin veya platforma çarpmadan önce dash'i güvenle durdur.
+                if (IsObstacleAhead(dashDirection, dashSpeed * Time.fixedDeltaTime + dashWallStopPadding))
+                {
+                    rb.linearVelocity = Vector2.zero;
+                    break;
+                }
+
                 // Player yönünde hareket.
                 rb.linearVelocity = dashDirection * dashSpeed;
 
@@ -366,6 +587,55 @@ public class EnemyAttackController : MonoBehaviour
         yield return EndAttack();
     }
 
+    private bool IsObstacleAhead(Vector2 direction, float distance)
+    {
+        if (bodyCollider == null || groundLayer.value == 0)
+            return false;
+
+        Bounds bounds = bodyCollider.bounds;
+        Vector2 boxSize = new Vector2(
+            Mathf.Max(0.1f, bounds.size.x - 0.08f),
+            Mathf.Max(0.1f, bounds.size.y - 0.08f)
+        );
+
+        RaycastHit2D hit = Physics2D.BoxCast(
+            bounds.center,
+            boxSize,
+            0f,
+            direction,
+            distance,
+            groundLayer
+        );
+
+        return hit.collider != null;
+    }
+
+    private float GetDashPreviewLength(Vector2 origin, Vector2 direction, float maxLength)
+    {
+        if (groundLayer.value == 0)
+            return maxLength;
+
+        RaycastHit2D hit = Physics2D.Raycast(origin, direction, maxLength, groundLayer);
+        if (hit.collider != null)
+            return Mathf.Max(0.8f, hit.distance - 0.35f);
+
+        return maxLength;
+    }
+
+    private void ClearDashVisuals()
+    {
+        if (activeDashTelegraph != null)
+        {
+            Destroy(activeDashTelegraph.gameObject);
+            activeDashTelegraph = null;
+        }
+
+        if (enemySpriteRenderer != null && hasSavedSpriteColor)
+        {
+            enemySpriteRenderer.color = originalSpriteColor;
+        }
+    }
+
     // =========================================
     // DASH PHYSICS RESET
     // =========================================
@@ -379,7 +649,7 @@ public class EnemyAttackController : MonoBehaviour
             rb.gravityScale = dashOriginalGravityScale;
 
         if (bodyCollider != null)
-            bodyCollider.isTrigger = dashOriginalIsTrigger;
+            bodyCollider.excludeLayers = dashOriginalExcludeLayers;
 
         dashActive = false;
     }
@@ -393,8 +663,10 @@ public class EnemyAttackController : MonoBehaviour
         // Dash'in devam etmesini engelle.
         dashCancelled = true;
 
-        // Coroutine durdurulmadan önce fizik ayarlarını geri yükle.
+        // Coroutine durdurulmadan önce fizik ve görsel ayarları geri yükle.
         RestoreDashPhysics();
+        ClearSlamVisuals();
+        ClearDashVisuals();
 
         // Bütün saldırı coroutine'lerini durdur.
         StopAllCoroutines();
@@ -451,7 +723,7 @@ public class EnemyAttackController : MonoBehaviour
 
         enemyController.SetActionState(EnemyState.Recover);
 
-        yield return new WaitForSeconds(recoveryDuration);
+        yield return WaitSimSeconds(recoveryDuration);
 
         isBusy = false;
         activeRoutine = null;
@@ -471,6 +743,11 @@ public class EnemyAttackController : MonoBehaviour
 
     private bool DamageTargets(Collider2D[] hits, int damage)
     {
+        return DamageTargets(hits, damage, attackOrigin != null ? (Vector2)attackOrigin.position : (Vector2)transform.position);
+    }
+
+    private bool DamageTargets(Collider2D[] hits, int damage, Vector2 hitPoint)
+    {
         bool damaged = false;
 
         HashSet<IDamageable> damagedTargets =
@@ -489,7 +766,7 @@ public class EnemyAttackController : MonoBehaviour
 
             target.TakeDamage(
                 damage,
-                attackOrigin.position
+                hitPoint
             );
 
             damaged = true;

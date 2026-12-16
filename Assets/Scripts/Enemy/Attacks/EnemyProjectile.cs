@@ -5,10 +5,12 @@ using UnityEngine;
 public class EnemyProjectile : MonoBehaviour
 {
     [SerializeField] private float lifetime = 5f;
+    [SerializeField] private float maxTravelDistance = 22f;
 
     private Rigidbody2D rb;
     private int damage;
     private LayerMask targetLayer;
+    private Vector2 spawnPosition;
 
     private void Awake()
     {
@@ -19,6 +21,7 @@ public class EnemyProjectile : MonoBehaviour
     {
         damage = projectileDamage;
         targetLayer = layer;
+        spawnPosition = rb.position;
 
         rb.linearVelocity = direction.normalized * speed;
 
@@ -27,6 +30,14 @@ public class EnemyProjectile : MonoBehaviour
         transform.rotation = Quaternion.Euler(0f, 0f, angle);
 
         Destroy(gameObject, lifetime);
+    }
+
+    private void FixedUpdate()
+    {
+        if (rb != null && Vector2.Distance(spawnPosition, rb.position) >= maxTravelDistance)
+        {
+            Destroy(gameObject);
+        }
     }
 
     private void OnTriggerEnter2D(Collider2D other)

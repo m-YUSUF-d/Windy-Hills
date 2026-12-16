@@ -12,11 +12,19 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private float moveSpeed = 8f;
     [SerializeField] private float acceleration = 60f;
     [SerializeField] private float deceleration = 80f;
-    [SerializeField] private float jumpForce = 14f;
+    [SerializeField] private float airAcceleration = 45f;
+    [SerializeField] private float airDeceleration = 30f;
+    [SerializeField] private float jumpForce = 16.5f;
+
+    [Header("Jump Feel")]
+    [SerializeField] private float coyoteTime = 0.12f;
+    [SerializeField] private float jumpBufferTime = 0.12f;
+    [SerializeField] private float cornerCorrectionDistance = 0.25f;
 
     [Header("Ground Check")]
     [SerializeField] private Transform groundCheck;
     [SerializeField] private float groundCheckRadius = 0.15f;
+    [SerializeField] private Vector2 groundCheckSize = new Vector2(0.68f, 0.14f);
     [SerializeField] private LayerMask groundLayer;
 
     public bool IsGrounded => isGrounded;
@@ -25,15 +33,17 @@ public class PlayerController : MonoBehaviour
 
     private SpriteRenderer spriteRenderer;
     private Rigidbody2D rb;
+    private BoxCollider2D boxCollider;
 
     private Vector2 moveInput;
-    private bool jumpQueued;
     private bool isGrounded;
-
+    private float coyoteTimer;
+    private float jumpBufferTimer;
 
     private void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
+        boxCollider = GetComponent<BoxCollider2D>();
         spriteRenderer = GetComponentInChildren<SpriteRenderer>();
     }
 
@@ -41,8 +51,6 @@ public class PlayerController : MonoBehaviour
     {
         if (moveAction != null && moveAction.action != null)
         {
-            moveAction.action.performed += OnMove;
-            moveAction.action.canceled += OnMove;
             moveAction.action.Enable();
         }
 
@@ -55,53 +63,89 @@ public class PlayerController : MonoBehaviour
 
     private void OnDisable()
     {
-        if (moveAction != null && moveAction.action != null)
-        {
-            moveAction.action.performed -= OnMove;
-            moveAction.action.canceled -= OnMove;
-            moveAction.action.Disable();
-        }
-
         if (jumpAction != null && jumpAction.action != null)
         {
             jumpAction.action.performed -= OnJump;
             jumpAction.action.Disable();
         }
-    }
 
-    private void OnMove(InputAction.CallbackContext context)
-    {
-        moveInput = context.ReadValue<Vector2>();
+        moveInput = Vector2.zero;
+        jumpBufferTimer = 0f;
+        coyoteTimer = 0f;
     }
 
     private void OnJump(InputAction.CallbackContext context)
     {
-        jumpQueued = true;
+        jumpBufferTimer = jumpBufferTime;
+    }
+
+    private void Update()
+    {
+        // Continuously poll move input so held keys are never lost after landing, falling, or pause/reset
+        if (moveAction != null && moveAction.action != null)
+        {
+            moveInput = moveAction.action.ReadValue<Vector2>();
+        }
+        else
+        {
+            moveInput = Vector2.zero;
+        }
+
+        if (jumpBufferTimer > 0f)
+        {
+            jumpBufferTimer -= Time.deltaTime;
+        }
     }
 
     private void FixedUpdate()
     {
-        isGrounded = groundCheck != null &&
-            Physics2D.OverlapCircle(
-                groundCheck.position,
-                groundCheckRadius,
-                groundLayer
-            ) != null;
+        UpdateGroundedState();
+
+        if (isGrounded)
+        {
+            coyoteTimer = coyoteTime;
+        }
+        else if (coyoteTimer > 0f)
+        {
+            coyoteTimer -= Time.fixedDeltaTime;
+        }
 
         HandleMovement();
         HandleJump();
+        TryHeadCornerCorrection();
+    }
+
+    private void UpdateGroundedState()
+    {
+        if (groundCheck == null || rb.linearVelocity.y > 0.1f)
+        {
+            isGrounded = false;
+            return;
+        }
+
+        Vector2 checkSize = groundCheckSize.x > 0.01f && groundCheckSize.y > 0.01f
+            ? groundCheckSize
+            : new Vector2(groundCheckRadius * 2f, groundCheckRadius);
+
+        isGrounded = Physics2D.OverlapBox(
+            groundCheck.position,
+            checkSize,
+            0f,
+            groundLayer
+        ) != null;
     }
 
     private void HandleMovement()
     {
         if (!CanMove)
             return;
-        float targetSpeed = Mathf.Clamp(moveInput.x, -1f, 1f)
-                            * moveSpeed;
 
-        float speedRate = Mathf.Abs(targetSpeed) > 0.01f
-            ? acceleration
-            : deceleration;
+        float targetSpeed = Mathf.Clamp(moveInput.x, -1f, 1f) * moveSpeed;
+
+        bool hasInput = Mathf.Abs(targetSpeed) > 0.01f;
+        float speedRate = isGrounded
+            ? (hasInput ? acceleration : deceleration)
+            : (hasInput ? airAcceleration : airDeceleration);
 
         float newSpeed = Mathf.MoveTowards(
             rb.linearVelocity.x,
@@ -122,18 +166,53 @@ public class PlayerController : MonoBehaviour
 
     private void HandleJump()
     {
-        if (!jumpQueued)
+        if (jumpBufferTimer <= 0f || coyoteTimer <= 0f)
             return;
 
-        if (isGrounded)
-        {
-            rb.linearVelocity = new Vector2(
-                rb.linearVelocity.x,
-                jumpForce
-            );
-        }
+        rb.linearVelocity = new Vector2(
+            rb.linearVelocity.x,
+            jumpForce
+        );
 
-        jumpQueued = false;
+        jumpBufferTimer = 0f;
+        coyoteTimer = 0f;
+        isGrounded = false;
+    }
+
+    private void TryHeadCornerCorrection()
+    {
+        if (boxCollider == null || rb.linearVelocity.y <= 0.1f || cornerCorrectionDistance <= 0f)
+            return;
+
+        Bounds bounds = boxCollider.bounds;
+        float castDist = 0.08f;
+        Vector2 topCenter = new Vector2(bounds.center.x, bounds.max.y);
+        Vector2 topLeft = new Vector2(bounds.min.x + 0.02f, bounds.max.y);
+        Vector2 topRight = new Vector2(bounds.max.x - 0.02f, bounds.max.y);
+
+        bool centerHit = Physics2D.Raycast(topCenter, Vector2.up, castDist, groundLayer);
+        if (centerHit)
+            return;
+
+        bool leftHit = Physics2D.Raycast(topLeft, Vector2.up, castDist, groundLayer);
+        bool rightHit = Physics2D.Raycast(topRight, Vector2.up, castDist, groundLayer);
+
+        if (leftHit && !rightHit)
+        {
+            Vector2 innerLeft = new Vector2(bounds.min.x + cornerCorrectionDistance, bounds.max.y);
+            if (!Physics2D.Raycast(innerLeft, Vector2.up, castDist, groundLayer))
+            {
+                rb.position += new Vector2(cornerCorrectionDistance * 0.5f, 0f);
+            }
+        }
+        else if (rightHit && !leftHit)
+        {
+            Vector2 innerRight = new Vector2(bounds.max.x - cornerCorrectionDistance, bounds.max.y);
+            if (!Physics2D.Raycast(innerRight, Vector2.up, castDist, groundLayer))
+            {
+                rb.position -= new Vector2(cornerCorrectionDistance * 0.5f, 0f);
+            }
+        }
     }
 
     private void OnDrawGizmosSelected()
@@ -143,9 +222,10 @@ public class PlayerController : MonoBehaviour
 
         Gizmos.color = Color.green;
 
-        Gizmos.DrawWireSphere(
-            groundCheck.position,
-            groundCheckRadius
-        );
+        Vector2 checkSize = groundCheckSize.x > 0.01f && groundCheckSize.y > 0.01f
+            ? groundCheckSize
+            : new Vector2(groundCheckRadius * 2f, groundCheckRadius);
+
+        Gizmos.DrawWireCube(groundCheck.position, checkSize);
     }
 }

@@ -1,6 +1,7 @@
 using System.Collections;
 using TMPro;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using WindyHills.Gameplay;
 
@@ -10,8 +11,11 @@ namespace WindyHills.Systems
     {
         [Header("Sistem Referansları")]
         [SerializeField] private GameManager gameManager;
+        [SerializeField] private CombatManager combatManager;
         [SerializeField] private HealthSystem playerHealth;
         [SerializeField] private HealthSystem enemyHealth;
+        [SerializeField] private PlayerHealth activePlayerHealth;
+        [SerializeField] private EnemyHealth activeEnemyHealth;
 
         [Header("UI Elemanları")]
         [SerializeField] private Slider playerHealthSlider;
@@ -21,11 +25,52 @@ namespace WindyHills.Systems
         [SerializeField] private TMP_Text aiTelemetryText;
 
         private Coroutine _bannerCoroutine;
+        private int _playerScore;
+        private int _enemyScore;
+
+        private void Awake()
+        {
+            // If launched directly into Arena and NOT in fast training, start in MainMenu first
+            FastBossTrainer fastTrainer = FindFirstObjectByType<FastBossTrainer>();
+            bool inTraining = fastTrainer != null && fastTrainer.IsFastTrainingConfigured;
+            if (!GameSessionConfig.HasStartedFromMenu && !inTraining)
+            {
+                Time.timeScale = 1f;
+                SceneManager.LoadScene("MainMenu");
+                return;
+            }
+
+            if (activePlayerHealth == null)
+                activePlayerHealth = FindFirstObjectByType<PlayerHealth>();
+
+            if (activeEnemyHealth == null)
+                activeEnemyHealth = FindFirstObjectByType<EnemyHealth>();
+
+            if (combatManager == null)
+                combatManager = FindFirstObjectByType<CombatManager>();
+
+            ConfigureSlider(playerHealthSlider);
+            ConfigureSlider(enemyHealthSlider);
+        }
+
+        private void ConfigureSlider(Slider slider)
+        {
+            if (slider == null) return;
+            slider.interactable = false;
+            slider.minValue = 0f;
+            slider.maxValue = 1f;
+        }
 
         private void OnEnable()
         {
-            if (playerHealth != null) playerHealth.OnHealthChanged += UpdatePlayerHealth;
-            if (enemyHealth != null) enemyHealth.OnHealthChanged += UpdateEnemyHealth;
+            if (activePlayerHealth != null) activePlayerHealth.HealthChanged += UpdatePlayerHealthInt;
+            else if (playerHealth != null) playerHealth.OnHealthChanged += UpdatePlayerHealth;
+
+            if (activeEnemyHealth != null) activeEnemyHealth.HealthChanged += UpdateEnemyHealthInt;
+            else if (enemyHealth != null) enemyHealth.OnHealthChanged += UpdateEnemyHealth;
+
+            if (combatManager != null)
+                combatManager.GameStateChanged += HandleCombatStateChanged;
 
             if (gameManager != null)
             {
@@ -36,8 +81,14 @@ namespace WindyHills.Systems
 
         private void OnDisable()
         {
+            if (activePlayerHealth != null) activePlayerHealth.HealthChanged -= UpdatePlayerHealthInt;
             if (playerHealth != null) playerHealth.OnHealthChanged -= UpdatePlayerHealth;
+
+            if (activeEnemyHealth != null) activeEnemyHealth.HealthChanged -= UpdateEnemyHealthInt;
             if (enemyHealth != null) enemyHealth.OnHealthChanged -= UpdateEnemyHealth;
+
+            if (combatManager != null)
+                combatManager.GameStateChanged -= HandleCombatStateChanged;
 
             if (gameManager != null)
             {
@@ -48,21 +99,56 @@ namespace WindyHills.Systems
 
         private void Start()
         {
-            if (playerHealth != null) UpdatePlayerHealth(playerHealth.CurrentHealth, playerHealth.MaxHealth);
-            if (enemyHealth != null) UpdateEnemyHealth(enemyHealth.CurrentHealth, enemyHealth.MaxHealth);
-            UpdateAITelemetry(1.0f, "Test Modu");
+            if (activePlayerHealth != null)
+                UpdatePlayerHealthInt(activePlayerHealth.CurrentHealth, activePlayerHealth.MaxHealth);
+            else if (playerHealth != null)
+                UpdatePlayerHealth(playerHealth.CurrentHealth, playerHealth.MaxHealth);
+
+            if (activeEnemyHealth != null)
+                UpdateEnemyHealthInt(activeEnemyHealth.CurrentHealth, activeEnemyHealth.MaxHealth);
+            else if (enemyHealth != null)
+                UpdateEnemyHealth(enemyHealth.CurrentHealth, enemyHealth.MaxHealth);
+
+            UpdateScore(_playerScore, _enemyScore);
+            UpdateAITelemetry(1.0f, GameSessionConfig.SelectedMode.ToString());
+        }
+
+        private void HandleCombatStateChanged(GameState state)
+        {
+            if (state == GameState.Victory)
+            {
+                _playerScore++;
+                UpdateScore(_playerScore, _enemyScore);
+                ShowStatusBanner("KAZANDIN!");
+            }
+            else if (state == GameState.Defeat)
+            {
+                _enemyScore++;
+                UpdateScore(_playerScore, _enemyScore);
+                ShowStatusBanner("KAYBETTİN!");
+            }
+        }
+
+        private void UpdatePlayerHealthInt(int current, int max)
+        {
+            UpdatePlayerHealth(current, max);
+        }
+
+        private void UpdateEnemyHealthInt(int current, int max)
+        {
+            UpdateEnemyHealth(current, max);
         }
 
         private void UpdatePlayerHealth(float current, float max)
         {
             if (playerHealthSlider != null && max > 0f)
-                playerHealthSlider.value = current / max;
+                playerHealthSlider.value = Mathf.Clamp01(current / max);
         }
 
         private void UpdateEnemyHealth(float current, float max)
         {
             if (enemyHealthSlider != null && max > 0f)
-                enemyHealthSlider.value = current / max;
+                enemyHealthSlider.value = Mathf.Clamp01(current / max);
         }
 
         private void UpdateScore(int playerWins, int enemyWins)
@@ -83,11 +169,10 @@ namespace WindyHills.Systems
         {
             statusBannerText.text = message;
             statusBannerText.gameObject.SetActive(true);
-            yield return new WaitForSeconds(1.5f);
+            yield return new WaitForSecondsRealtime(1.5f);
             statusBannerText.gameObject.SetActive(false);
         }
 
-        // Üye 2'nin yapay zekâsı bağlandığında anlık olarak burayı güncelleyecek
         public void UpdateAITelemetry(float epsilon, string modeLabel)
         {
             if (aiTelemetryText != null)

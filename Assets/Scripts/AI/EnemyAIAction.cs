@@ -4,8 +4,7 @@ public enum EnemyAIAction
     Retreat = 1,
     MaintainDistance = 2,
 
-    MeleeSlash = 3,
-    Projectile = 4,
-    GroundSlam = 5,
-    DashAttack = 6
+    Projectile = 3,
+    GroundSlam = 4,
+    DashAttack = 5
 }

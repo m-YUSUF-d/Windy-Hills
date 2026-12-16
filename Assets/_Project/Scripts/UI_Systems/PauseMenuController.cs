@@ -38,6 +38,14 @@ namespace WindyHills.Systems
 
         public void ReturnToMainMenu()
         {
+            FastBossTrainer fastTrainer = FindFirstObjectByType<FastBossTrainer>();
+            if (fastTrainer != null)
+                fastTrainer.SetFastTraining(false);
+
+            EnemyDQNTrainer dqnTrainer = FindFirstObjectByType<EnemyDQNTrainer>();
+            if (dqnTrainer != null)
+                dqnTrainer.SaveModelNow();
+
             Time.timeScale = 1f;
             SceneManager.LoadScene(mainMenuSceneName);
         }
