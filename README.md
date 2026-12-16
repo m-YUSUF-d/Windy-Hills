@@ -1,8 +1,8 @@
-# Windy Hills
+<p align="center">
+  <img src="docs/screenshots/Windy Hills Pixel Logo.png" alt="Windy Hills" width="600">
+</p>
 
 **Windy Hills**, Unity 6 (2D URP) ile geliştirilmiş, **Deep Q-Network (Double DQN)** tabanlı öğrenen bir boss'a karşı mücadele edilen 2D aksiyon-platformer oyunudur.
-
-> **Not:** Bu dosya proje için taslak README'dir. Ekran görüntüleri, takım üyeleri ve lisans bilgilerini kendi projenize göre güncelleyebilirsiniz.
 
 ---
 
@@ -100,14 +100,15 @@ Windy-Hills/
 
 ## Ekran Görüntüleri
 
-<!-- Buraya oyun içi ekran görüntüleri veya GIF ekleyebilirsiniz -->
-- _Ana Menü:_ `docs/screenshots/MainMenu.jpeg`
-- _Arena & Boss Fight:_ `docs/screenshots/Arena.png`
+### Ana Menü
+![Windy Hills Main Menu](docs/screenshots/MainMenu.jpeg)
 
+### Arena & Boss Fight
+![Windy Hills Arena](docs/screenshots/Arena.png)
 ---
 
 ## Geliştiriciler
 
-- _Üye 1_ — Sanat, Animasyon, Tilemap & Ses
-- _Üye 2_ — Boss AI & Deep Q-Network (DQN)
-- _Üye 3_ — Oynanış, Fizik & Sistem Mimarisi
+- [Mustafa Yusuf Daşdemir](https://github.com/m-YUSUF-d) — Boss AI & Deep Q-Network (DQN)
+- [Enes Tanrıverdi](https://github.com/enestanriverdi) — Oynanış, Fizik & Sistem Mimarisi
+- [Muhammet Erdem Aycin](https://github.com/Erdemaycinn) — Sanat, Animasyon, Tilemap & Ses
