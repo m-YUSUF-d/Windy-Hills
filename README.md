@@ -101,8 +101,8 @@ Windy-Hills/
 ## Ekran Görüntüleri
 
 <!-- Buraya oyun içi ekran görüntüleri veya GIF ekleyebilirsiniz -->
-- _Ana Menü:_ `docs/screenshots/main_menu.png`
-- _Arena & Boss Fight:_ `docs/screenshots/arena.png`
+- _Ana Menü:_ `docs/screenshots/MainMenu.jpeg`
+- _Arena & Boss Fight:_ `docs/screenshots/Arena.png`
 
 ---
 

@@ -1,0 +1,442 @@
+fileFormatVersion: 2
+guid: 65746358e0f3e3b42a690eb2b42d4889
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -8544357693566919861
+    second: Mossy Fantasy Stone Game Plaque_0
+  - first:
+      213: 6280919294771524963
+    second: Mossy Fantasy Stone Game Plaque_1
+  - first:
+      213: 166951578712912534
+    second: Mossy Fantasy Stone Game Plaque_2
+  - first:
+      213: 8548725397591952472
+    second: Mossy Fantasy Stone Game Plaque_3
+  - first:
+      213: -9147002308670368814
+    second: Mossy Fantasy Stone Game Plaque_4
+  - first:
+      213: 7264123771112164427
+    second: Mossy Fantasy Stone Game Plaque_5
+  - first:
+      213: 2174296675253275321
+    second: Mossy Fantasy Stone Game Plaque_6
+  - first:
+      213: -1440132035400609874
+    second: Mossy Fantasy Stone Game Plaque_7
+  - first:
+      213: -3739023910275693289
+    second: Mossy Fantasy Stone Game Plaque_8
+  - first:
+      213: 7545689745829524781
+    second: Mossy Fantasy Stone Game Plaque_9
+  - first:
+      213: -1295672402617700995
+    second: Mossy Fantasy Stone Game Plaque_10
+  - first:
+      213: 9154112107556489283
+    second: Mossy Fantasy Stone Game Plaque_11
+  - first:
+      213: 2701281397685161677
+    second: Mossy Fantasy Stone Game Plaque_12
+  - first:
+      213: 4761667851573426708
+    second: Mossy Fantasy Stone Game Plaque_13
+  - first:
+      213: 3509697784988619581
+    second: Mossy Fantasy Stone Game Plaque_14
+  - first:
+      213: -4798419036106003911
+    second: Mossy Fantasy Stone Game Plaque_15
+  - first:
+      213: 5807570049988623650
+    second: Mossy Fantasy Stone Game Plaque_16
+  - first:
+      213: 1863344247283094754
+    second: Mossy Fantasy Stone Game Plaque_17
+  - first:
+      213: -6280711174840675126
+    second: Mossy Fantasy Stone Game Plaque_18
+  - first:
+      213: 8829427372647145133
+    second: Mossy Fantasy Stone Game Plaque_19
+  - first:
+      213: 7002709992597358391
+    second: Mossy Fantasy Stone Game Plaque_20
+  - first:
+      213: -2543778482713805865
+    second: Mossy Fantasy Stone Game Plaque_21
+  - first:
+      213: 7931649617298689819
+    second: Mossy Fantasy Stone Game Plaque_22
+  - first:
+      213: -3552931208826706272
+    second: Mossy Fantasy Stone Game Plaque_23
+  - first:
+      213: 4495796245881504681
+    second: Mossy Fantasy Stone Game Plaque_24
+  - first:
+      213: 7858420499645413373
+    second: Mossy Fantasy Stone Game Plaque_25
+  - first:
+      213: 1409503040918675752
+    second: Mossy Fantasy Stone Game Plaque_26
+  - first:
+      213: -6981443254009839677
+    second: Mossy Fantasy Stone Game Plaque_27
+  - first:
+      213: 696207171839134835
+    second: Mossy Fantasy Stone Game Plaque_28
+  - first:
+      213: 7459892100827235546
+    second: Mossy Fantasy Stone Game Plaque_29
+  - first:
+      213: 1804273105180726732
+    second: Mossy Fantasy Stone Game Plaque_30
+  - first:
+      213: -5857793401984184993
+    second: Mossy Fantasy Stone Game Plaque_31
+  - first:
+      213: -5391013928542109456
+    second: Mossy Fantasy Stone Game Plaque_32
+  - first:
+      213: 9039158882932897733
+    second: Mossy Fantasy Stone Game Plaque_33
+  - first:
+      213: 8721882266874942904
+    second: Mossy Fantasy Stone Game Plaque_34
+  - first:
+      213: -4735475396830227518
+    second: Mossy Fantasy Stone Game Plaque_35
+  - first:
+      213: -5844802838110477317
+    second: Mossy Fantasy Stone Game Plaque_36
+  - first:
+      213: 2035588208201249297
+    second: Mossy Fantasy Stone Game Plaque_37
+  - first:
+      213: 3497572222082474026
+    second: Mossy Fantasy Stone Game Plaque_38
+  - first:
+      213: 8275229797067697066
+    second: Mossy Fantasy Stone Game Plaque_39
+  - first:
+      213: 5719231269110058515
+    second: Mossy Fantasy Stone Game Plaque_40
+  - first:
+      213: -6440694786791932706
+    second: Mossy Fantasy Stone Game Plaque_41
+  - first:
+      213: 145184176072713826
+    second: Mossy Fantasy Stone Game Plaque_42
+  - first:
+      213: 2750768958404141932
+    second: Mossy Fantasy Stone Game Plaque_43
+  - first:
+      213: 8476874670303546978
+    second: Mossy Fantasy Stone Game Plaque_44
+  - first:
+      213: 9058033072325802582
+    second: Mossy Fantasy Stone Game Plaque_45
+  - first:
+      213: 2185785749334380027
+    second: Mossy Fantasy Stone Game Plaque_46
+  - first:
+      213: -2305621430416544343
+    second: Mossy Fantasy Stone Game Plaque_47
+  - first:
+      213: -3082940238021417510
+    second: Mossy Fantasy Stone Game Plaque_48
+  - first:
+      213: 6444945841077591068
+    second: Mossy Fantasy Stone Game Plaque_49
+  - first:
+      213: -3436246431103207871
+    second: Mossy Fantasy Stone Game Plaque_50
+  - first:
+      213: 5297016045320192773
+    second: Mossy Fantasy Stone Game Plaque_51
+  - first:
+      213: -7489434759567687476
+    second: Mossy Fantasy Stone Game Plaque_52
+  - first:
+      213: 9113939121839589663
+    second: Mossy Fantasy Stone Game Plaque_53
+  - first:
+      213: -9038071711186820254
+    second: Mossy Fantasy Stone Game Plaque_54
+  - first:
+      213: -3913963027530796694
+    second: Mossy Fantasy Stone Game Plaque_55
+  - first:
+      213: -4704350225608087439
+    second: Mossy Fantasy Stone Game Plaque_56
+  - first:
+      213: -2814816980510220338
+    second: Mossy Fantasy Stone Game Plaque_57
+  - first:
+      213: -7870412564003929561
+    second: Mossy Fantasy Stone Game Plaque_58
+  - first:
+      213: 8142219192320193681
+    second: Mossy Fantasy Stone Game Plaque_59
+  - first:
+      213: 2888003058046123754
+    second: Mossy Fantasy Stone Game Plaque_60
+  - first:
+      213: 6581388240418490577
+    second: Mossy Fantasy Stone Game Plaque_61
+  - first:
+      213: -8589478397187199066
+    second: Mossy Fantasy Stone Game Plaque_62
+  - first:
+      213: 4769351513615145267
+    second: Mossy Fantasy Stone Game Plaque_63
+  - first:
+      213: 1221875798810170539
+    second: Mossy Fantasy Stone Game Plaque_64
+  - first:
+      213: 4882344477894548421
+    second: Mossy Fantasy Stone Game Plaque_65
+  - first:
+      213: 9013519523003277596
+    second: Mossy Fantasy Stone Game Plaque_66
+  - first:
+      213: -5887019256734819954
+    second: Mossy Fantasy Stone Game Plaque_67
+  - first:
+      213: 1476395740500775177
+    second: Mossy Fantasy Stone Game Plaque_68
+  - first:
+      213: 5164998524234080030
+    second: Mossy Fantasy Stone Game Plaque_69
+  - first:
+      213: -8222650521499599067
+    second: Mossy Fantasy Stone Game Plaque_70
+  - first:
+      213: 2418335349148064856
+    second: Mossy Fantasy Stone Game Plaque_71
+  - first:
+      213: -6562087568080199671
+    second: Mossy Fantasy Stone Game Plaque_72
+  - first:
+      213: -6097798906390971385
+    second: Mossy Fantasy Stone Game Plaque_73
+  - first:
+      213: -4863914668608750247
+    second: Mossy Fantasy Stone Game Plaque_74
+  - first:
+      213: -4769491883703832880
+    second: Mossy Fantasy Stone Game Plaque_75
+  - first:
+      213: 1314102791632931939
+    second: Mossy Fantasy Stone Game Plaque_76
+  - first:
+      213: -2410832854857742575
+    second: Mossy Fantasy Stone Game Plaque_77
+  - first:
+      213: -3178124163805146339
+    second: Mossy Fantasy Stone Game Plaque_78
+  - first:
+      213: 1722763639609828193
+    second: Mossy Fantasy Stone Game Plaque_79
+  - first:
+      213: 4755263030086896571
+    second: Mossy Fantasy Stone Game Plaque_80
+  - first:
+      213: 3109375714801128036
+    second: Mossy Fantasy Stone Game Plaque_81
+  - first:
+      213: -1766593480434714624
+    second: Mossy Fantasy Stone Game Plaque_82
+  - first:
+      213: 1362427212767682445
+    second: Mossy Fantasy Stone Game Plaque_83
+  - first:
+      213: -3097525264457293328
+    second: Mossy Fantasy Stone Game Plaque_84
+  - first:
+      213: 9035831328495057247
+    second: Mossy Fantasy Stone Game Plaque_85
+  - first:
+      213: -4447869130876895593
+    second: Mossy Fantasy Stone Game Plaque_86
+  - first:
+      213: -3484244728468132204
+    second: Mossy Fantasy Stone Game Plaque_87
+  - first:
+      213: -4937435169605867271
+    second: Mossy Fantasy Stone Game Plaque_88
+  - first:
+      213: 8145171529829908433
+    second: Mossy Fantasy Stone Game Plaque_89
+  - first:
+      213: -5159313411823561260
+    second: Mossy Fantasy Stone Game Plaque_90
+  - first:
+      213: 2550123783112090983
+    second: Mossy Fantasy Stone Game Plaque_91
+  - first:
+      213: -5726882930107032407
+    second: Mossy Fantasy Stone Game Plaque_92
+  - first:
+      213: -4621669143224724912
+    second: Mossy Fantasy Stone Game Plaque_93
+  - first:
+      213: 3358106948740486375
+    second: Mossy Fantasy Stone Game Plaque_94
+  - first:
+      213: 9221618410473607878
+    second: Mossy Fantasy Stone Game Plaque_95
+  - first:
+      213: 1618420827368297515
+    second: Mossy Fantasy Stone Game Plaque_96
+  - first:
+      213: 107174766151814281
+    second: Mossy Fantasy Stone Game Plaque_97
+  - first:
+      213: -1372263045970950751
+    second: Mossy Fantasy Stone Game Plaque_98
+  - first:
+      213: -3835312029416847134
+    second: Mossy Fantasy Stone Game Plaque_99
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 16
+  spriteBorder: {x: 276, y: 381, z: 291, w: 370}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 1024
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Mossy Fantasy Stone Game Plaque_0
+      rect:
+        serializedVersion: 2
+        x: 99
+        y: 207
+        width: 1575
+        height: 558
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b4b511992f75c6980800000000000000
+      internalID: -8544357693566919861
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 1537655665
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries:
+      - key: SpriteEditor.SliceSettings
+        value: '{"sliceOnImport":false,"gridCellCount":{"x":1.0,"y":1.0},"gridSpriteSize":{"x":1774.0,"y":887.0},"gridSpriteOffset":{"x":0.0,"y":0.0},"gridSpritePadding":{"x":0.0,"y":0.0},"pivot":{"x":0.5,"y":0.5},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":0,"pivotUnitMode":0,"slicingType":2,"keepEmptyRects":false,"isAlternate":false}'
+    nameFileIdTable:
+      Mossy Fantasy Stone Game Plaque_0: -8544357693566919861
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
