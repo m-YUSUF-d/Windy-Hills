@@ -1018,7 +1018,6 @@ GameObject:
   - component: {fileID: 1760861373}
   - component: {fileID: 1760861372}
   - component: {fileID: 1760861371}
-  - component: {fileID: 1760861370}
   - component: {fileID: 1760861369}
   m_Layer: 5
   m_Name: Canvas
@@ -1040,23 +1039,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WindyHills.Systems.MainMenuController
   arenaSceneName: Arena
+  buttonClickSound: {fileID: 8300000, guid: 7fbb9d46c58a7084a96a06676d5c67ee, type: 3}
+  buttonClickVolume: 1
   parallelArenaCount: 8
   trainingTimeScale: 10
   showTrainingControlsOnMenu: 1
---- !u!114 &1760861370
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1760861368}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f4e4bf198f5e06f4c89c83d767dcc77f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::WindyHills.Systems.PauseMenuController
-  pausePanel: {fileID: 0}
-  mainMenuSceneName: MainMenu
 --- !u!114 &1760861371
 MonoBehaviour:
   m_ObjectHideFlags: 0

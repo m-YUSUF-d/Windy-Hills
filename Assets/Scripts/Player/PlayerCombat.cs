@@ -13,6 +13,12 @@ public class PlayerCombat : MonoBehaviour
     [SerializeField] private float attackCooldown = 0.4f;
     [SerializeField] private float attackDuration = 0.25f;
     [SerializeField] private float hitDelay = 0.1f;
+    [Tooltip("Saldırı kilitliyken basılan tuşun bu süre boyunca hatırlanıp sıraya alınması.")]
+    [SerializeField] private float attackBufferTime = 0.2f;
+
+    [Header("Aim")]
+    [Tooltip("Açıksa saldırı fare yönüne, kapalıysa karakterin baktığı yöne yapılır.")]
+    [SerializeField] private bool useMouseAim = true;
 
     [Header("Hitbox")]
     [SerializeField] private Transform attackPoint;
@@ -21,9 +27,12 @@ public class PlayerCombat : MonoBehaviour
 
     private PlayerController playerController;
     private SpriteRenderer spriteRenderer;
+    private Camera cachedCamera;
     private float attackOffset = 0.55f;
     private bool canAttack = true;
     private bool isAttacking;
+    private float bufferedUntil = -1f;
+    private Vector2 currentAimDirection = Vector2.right;
 
     private Coroutine attackCoroutine;
 
@@ -36,7 +45,8 @@ public class PlayerCombat : MonoBehaviour
 
         if (attackPoint != null)
         {
-            float initialDist = ((Vector2)attackPoint.localPosition).magnitude;
+            // Dünya uzayında oyuncuya olan uzaklık (parent scale/flip'ten etkilenmez)
+            float initialDist = ((Vector2)(attackPoint.position - transform.position)).magnitude;
             if (initialDist > 0.1f)
                 attackOffset = initialDist;
         }
@@ -44,6 +54,10 @@ public class PlayerCombat : MonoBehaviour
 
     private void OnEnable()
     {
+        canAttack = true;
+        isAttacking = false;
+        bufferedUntil = -1f;
+
         if (attackAction == null || attackAction.action == null)
             return;
 
@@ -60,16 +74,50 @@ public class PlayerCombat : MonoBehaviour
         }
 
         if (attackCoroutine != null)
+        {
             StopCoroutine(attackCoroutine);
+            attackCoroutine = null;
+        }
 
+        // Coroutine yarıda kesilirse canAttack false kalıp saldırıyı sonsuza dek kilitlemesin
         isAttacking = false;
+        canAttack = true;
+        bufferedUntil = -1f;
+    }
+
+    private void Update()
+    {
+        // Saldırı kilitliyken basılan tuş, kilit açılır açılmaz çalışsın
+        if (bufferedUntil > 0f && canAttack && !isAttacking)
+        {
+            if (Time.time <= bufferedUntil)
+                StartAttack();
+
+            bufferedUntil = -1f;
+        }
+    }
+
+    private void LateUpdate()
+    {
+        // PlayerController (Update) sprite'ı hareket yönüne çevirip saldırı yönünü ezmesin diye
+        // saldırı sürerken flip'i en son biz uyguluyoruz.
+        if (isAttacking && spriteRenderer != null && Mathf.Abs(currentAimDirection.x) > 0.05f)
+            spriteRenderer.flipX = currentAimDirection.x < 0f;
     }
 
     private void OnAttack(InputAction.CallbackContext context)
     {
         if (!canAttack || isAttacking)
+        {
+            bufferedUntil = Time.time + attackBufferTime;
             return;
+        }
 
+        StartAttack();
+    }
+
+    private void StartAttack()
+    {
         attackCoroutine = StartCoroutine(AttackRoutine());
     }
 
@@ -79,6 +127,7 @@ public class PlayerCombat : MonoBehaviour
         isAttacking = true;
 
         Vector2 aimDirection = GetAimDirection();
+        currentAimDirection = aimDirection;
         UpdateAttackDirection(aimDirection);
 
         if (attackPoint != null)
@@ -104,18 +153,27 @@ public class PlayerCombat : MonoBehaviour
 
     private Vector2 GetAimDirection()
     {
-        Camera cam = Camera.main;
-        if (Mouse.current != null && cam != null)
+        if (useMouseAim)
         {
-            Vector2 screenPos = Mouse.current.position.ReadValue();
-            Vector3 worldPos = cam.ScreenToWorldPoint(new Vector3(screenPos.x, screenPos.y, Mathf.Abs(cam.transform.position.z)));
-            Vector2 dir = (Vector2)worldPos - (Vector2)transform.position;
-            if (dir.sqrMagnitude > 0.001f)
-                return dir.normalized;
+            if (cachedCamera == null)
+                cachedCamera = Camera.main;
+
+            if (Mouse.current != null && cachedCamera != null)
+            {
+                Vector2 screenPos = Mouse.current.position.ReadValue();
+                float depth = Mathf.Abs(cachedCamera.transform.position.z - transform.position.z);
+                Vector3 worldPos = cachedCamera.ScreenToWorldPoint(new Vector3(screenPos.x, screenPos.y, depth));
+                Vector2 dir = (Vector2)worldPos - (Vector2)transform.position;
+                if (dir.sqrMagnitude > 0.001f)
+                    return dir.normalized;
+            }
         }
 
         float facing = playerController != null ? playerController.FacingDirection : 1f;
-        return Vector2.right * facing;
+        if (Mathf.Approximately(facing, 0f))
+            facing = 1f;
+
+        return Vector2.right * Mathf.Sign(facing);
     }
 
     private void UpdateAttackDirection(Vector2 aimDirection)
@@ -128,10 +186,13 @@ public class PlayerCombat : MonoBehaviour
         if (attackPoint == null)
             return;
 
-        attackPoint.localPosition = new Vector3(
-            aimDirection.x * attackOffset,
-            aimDirection.y * attackOffset,
-            0f
+        // localPosition yerine dünya konumu: parent'ın scale'i negatif (flip) olsa bile
+        // hitbox doğru tarafa gelir.
+        Vector3 center = transform.position;
+        attackPoint.position = new Vector3(
+            center.x + aimDirection.x * attackOffset,
+            center.y + aimDirection.y * attackOffset,
+            attackPoint.position.z
         );
     }
 
